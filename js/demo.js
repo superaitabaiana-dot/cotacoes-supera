@@ -19,17 +19,17 @@ export const SEGURADORAS_DEMO = {
   HDI: { seguradora: "HDI", numero_cotacao: "9001001", opcoes: [{
     nome: "Franquia reduzida", fipe: "100%", franquia: "R$ 3.450,00 (REDUZIDA)", danos_materiais: "R$ 200.000,00", danos_corporais: "R$ 200.000,00",
     danos_morais: "R$ 20.000,00", app: "R$ 10.000,00 POR PASSAGEIRO", guincho: "SEM LIMITE DE KM", carro_reserva: "15 DIAS", vidros: "COMPLETA",
-    logo_marca: true, pequenos_reparos: true, roda_pneu: false, outras_coberturas: "", premio_total: "R$ 3.912,45",
+    logo_marca: true, pequenos_reparos: true, para_choque: true, roda_pneu: false, outras_coberturas: "", premio_total: "R$ 3.912,45",
     pagamentos: [pg("Cartão de crédito", 1, "R$ 3.912,45", "R$ 3.912,45"), pg("Cartão de crédito", 10, "R$ 391,25", "R$ 3.912,50"), pg("Débito em conta", 1, "R$ 3.912,45", "R$ 3.912,45"), pg("Débito em conta", 5, "R$ 782,49", "R$ 3.912,45")] }] },
   PORTO: { seguradora: "Porto Seguro", numero_cotacao: "9002002", opcoes: [{
     nome: "Franquia normal", fipe: "100%", franquia: "R$ 4.120,00 (NORMAL)", danos_materiais: "R$ 200.000,00", danos_corporais: "R$ 200.000,00",
     danos_morais: "R$ 20.000,00", app: "R$ 10.000,00 POR PASSAGEIRO", guincho: "ILIMITADO", carro_reserva: "15 DIAS BÁSICO", vidros: "COMPLETA",
-    logo_marca: true, pequenos_reparos: true, roda_pneu: true, outras_coberturas: "DEFESA PENAL", premio_total: "R$ 4.188,90",
+    logo_marca: true, pequenos_reparos: true, para_choque: false, roda_pneu: true, outras_coberturas: "DEFESA PENAL", premio_total: "R$ 4.188,90",
     pagamentos: [pg("Cartão Porto Seguro", 1, "R$ 4.188,90", "R$ 4.188,90"), pg("Cartão Porto Seguro", 12, "R$ 349,08", "R$ 4.188,96")] }] },
   AZUL: { seguradora: "Azul", numero_cotacao: "9003003", opcoes: [{
     nome: "Franquia normal", fipe: "100%", franquia: "R$ 4.120,00 (NORMAL)", danos_materiais: "R$ 150.000,00", danos_corporais: "R$ 150.000,00",
     danos_morais: "R$ 10.000,00", app: "NÃO CONTRATADO", guincho: "400 KM", carro_reserva: "7 DIAS BÁSICO", vidros: "SÓ VIDROS",
-    logo_marca: null, pequenos_reparos: false, roda_pneu: false, outras_coberturas: "", premio_total: "R$ 3.640,12",
+    logo_marca: null, pequenos_reparos: false, para_choque: null, roda_pneu: false, outras_coberturas: "", premio_total: "R$ 3.640,12",
     pagamentos: [pg("Cartão de crédito", 1, "R$ 3.640,12", "R$ 3.640,12"), pg("Cartão de crédito", 10, "R$ 364,01", "R$ 3.640,10")] }] },
 };
 

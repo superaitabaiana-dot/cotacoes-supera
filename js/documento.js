@@ -98,8 +98,14 @@ export const LINHAS_DOC = [
   ["guincho", "Assistência 24hrs"],
   ["vidros", "Vidros"],
   ["carro_reserva", "Carro Reserva"],
+  // Serviços (1.12.2, a pedido da Supera): incluso, ✕ quando o PDF diz que não tem, "—" quando o PDF não menciona.
+  ["pequenos_reparos", "Pequenos Reparos"],
+  ["logo_marca", "Vidros com Logomarca"],
+  ["para_choque", "Reparo em Para-choque"],
 ];
+const SERVICOS_DOC = new Set(["pequenos_reparos", "logo_marca", "para_choque"]);
 function valorDoc(chave, o) {
+  if (SERVICOS_DOC.has(chave)) return o[chave] === true ? "INCLUSO" : o[chave] === false ? "NÃO CONTRATADO" : "";
   const v = o[chave] || "";
   if (chave === "franquia") return soValor(v);
   if (chave === "fipe") return fipeDoc(v);
@@ -237,7 +243,7 @@ function linhaTabela(pdf, rotulo, celulas, cols, y, { destaque = false } = {}) {
   const px = destaque ? T.preco : T.val, peso = destaque ? "bold" : "normal";
   const vals = celulas.map((v, i) => (naoContratado(v) ? null : quebrar(pdf, v || "—", cols[i].w - 50, px, peso).slice(0, 3)));
   const n = Math.max(rotLs.length, ...vals.map((v) => (v ? v.length : 1)));
-  const alt = Math.max(100, 50 + n * T.passo), meioL = (ls) => (ls.length - 1) * T.passo / 2;
+  const alt = Math.max(88, 46 + n * T.passo), meioL = (ls) => (ls.length - 1) * T.passo / 2;
   return {
     alt,
     desenhar(yy) {
@@ -274,8 +280,12 @@ function blocoPagamentos(pdf, bloco, cols, y, novaPagina) {
   // Começa em página nova só se não couberem o cabeçalho e 4 linhas.
   if (y + altCab + 55 + 4 * T.pagPasso > LIMITE_Y) y = novaPagina();
   y = cab(y, false);
+  // Nunca termina a página numa linha com o nome de uma forma de pagamento (em qualquer coluna): se a linha seguinte
+  // não couber junto, a quebra vem antes.
+  const titulo = (r) => listas.some((ls) => ls[r]?.forma);
   for (let li = 0; li < total; li++) {
-    if (y + T.pagPasso > LIMITE_Y - 20) { y = cab(novaPagina(), true); }
+    let precisa = 1; while (li + precisa < total && titulo(li + precisa - 1)) precisa++;
+    if (y + precisa * T.pagPasso > LIMITE_Y - 20) { y = cab(novaPagina(), true); }
     listas.forEach((ls, i) => {
       const l = ls[li];
       if (!ls.length && li === 0) return texto(pdf, "—", cols[i].cx, y, { px: T.pagPlano, cor: SLATE, peso: "normal", alinhar: "center" });

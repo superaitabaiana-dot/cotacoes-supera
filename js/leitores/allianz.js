@@ -69,7 +69,7 @@ export const allianz = {
           carro_reserva: nao(cr[k]?.[0]) ? "NÃO" : carroReserva(`${crDias[k]?.find((s) => /\d+\s*(Dias|Diárias)/i.test(s)) || ""} ${cr[k][0]}`) || carroReserva(`${cr[k][0]} ${crTexto}`) || up(cr[k][0]),
           vidros: nao(vid[k]?.[0]) ? "NÃO CONTRATADO" : rotuloVidros("VIDROS LANTERNAS FARÓIS RETROVISORES"),
           logo_marca: servico(doc.texto, /LOGOMARCA|LOGO MARCA/i),
-          pequenos_reparos: servico(doc.texto, /MARTELINHO|PARA-?CHOQUE|REPARO RAPIDO/i),
+          pequenos_reparos: servico(doc.texto, /MARTELINHO|REPARO RAPIDO/i), para_choque: servico(doc.texto, /PARA-?CHOQUE/i),
           roda_pneu: servico(doc.texto, /RODAS?,? PNEUS?/i),
           outras_coberturas: lim(def[k]) ? `GASTOS COM DEFESA ${lim(def[k])}` : "",
           premio_total: R(tot[k]?.[0]),

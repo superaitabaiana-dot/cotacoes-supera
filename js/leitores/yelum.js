@@ -51,7 +51,7 @@ export const yelum = {
       carro_reserva: carroReserva(linha(/CARRO RESERVA/i)) || "NÃO",
       vidros: vid ? rotuloVidros(vid + " " + (info.match(/\nVIDROS[\s\S]*?(?=prestador|\nASSIST|\nATENÇÃO)/)?.[0] || "")) : "NÃO CONTRATADO",
       logo_marca: servico(info, /LOGOMARCA|LOGO MARCA/i),
-      pequenos_reparos: servico(info, /MARTELINHO|PARA-?CHOQUE|ARRANH/i),
+      pequenos_reparos: servico(info, /MARTELINHO|ARRANH/i), para_choque: servico(info, /PARA-?CHOQUE/i),
       roda_pneu: servico(doc.texto, /RODAS?,? PNEUS?/i),
       premio_total: premio,
     });

@@ -32,7 +32,7 @@ export const bradesco = {
       carro_reserva: carroReserva(clausulas.match(/\(\d+\)\s*([^(]*Reserva[^(]*)/i)?.[1]) || "NÃO",
       vidros: tem(/VIDRO/i) ? (vidroRet ? "COMPLETA" : "SÓ VIDROS") : "NÃO CONTRATADO",
       logo_marca: tem(/LOGO/i) ? true : null,
-      pequenos_reparos: tem(/MARTELINHO|REPARE|PARA-?CHOQUE/i) ? true : false,
+      pequenos_reparos: tem(/MARTELINHO|REPARE/i) ? true : false, para_choque: tem(/PARA-?CHOQUE/i) ? true : false,
       roda_pneu: tem(/RODAS|PNEU/i) ? true : false,
       outras_coberturas: tem(/MERCOSUL/i) ? "EXTENSÃO MERCOSUL" : "",
       premio_total: premio,
@@ -97,7 +97,7 @@ export const mapfre = {
       carro_reserva: carroReserva(l(/Carro Reserva/i)) || "NÃO",
       vidros: vid ? rotuloVidros(vid + " " + (/Retrovisores/.test(doc.texto) ? "RETROVISORES FARÓIS" : "")) : "NÃO CONTRATADO",
       logo_marca: servico(doc.texto, /LOGOMARCA|LOGO MARCA/i),
-      pequenos_reparos: servico(doc.texto, /MARTELINHO|PARA-?CHOQUE|REPARO RAPIDO/i),
+      pequenos_reparos: servico(doc.texto, /MARTELINHO|REPARO RAPIDO/i), para_choque: servico(doc.texto, /PARA-?CHOQUE/i),
       roda_pneu: servico(doc.texto, /RODAS?,? PNEUS?/i),
       outras_coberturas: outras,
       premio_total: premio,
@@ -165,7 +165,8 @@ export const tokio = {
       guincho: gIl ? `SEM LIMITE DE KM (${gIl[1]} KM + ADICIONAL ILIMITADO)` : g ? `${g[3]} KM (${g[1]} + ${g[2]} ADICIONAL)` : guincho(km) || (l(/^Assistência 24 horas/) ? up(cel({ celulas: doc.linhas.find((x) => /^Assistência 24 horas/.test(x.texto))?.celulas }, 1)) : "NÃO CONTRATADO"),
       carro_reserva: carroReserva(q(/CARRO RESERVA/)) || "NÃO",
       vidros: rotuloVidros(q(/^VIDROS/)),
-      logo_marca: sim(q(/LOGOMARCA/)), pequenos_reparos: sim(q(/MARTELINHO/)), roda_pneu: sim(q(/RODA/)),
+      // "Martelinho e para-choque" é um serviço só na Tokio: vale para pequenos reparos e para o para-choque.
+      logo_marca: sim(q(/LOGOMARCA/)), pequenos_reparos: sim(q(/MARTELINHO/)), para_choque: sim(q(/PARA-?CHOQUE/)), roda_pneu: sim(q(/RODA/)),
       premio_total: premio,
     });
     // Três tabelas (Débito/Pix, Ficha, Cartão), cada uma em duas metades: "n parcela juros total".
@@ -187,8 +188,18 @@ export const tokio = {
     const cab = doc.linhas.find((x) => /\d{3}\.\d{3}\.\d{3}-\d{2}/.test(x.texto) && achar(doc, /^Proponente\s+CPF/) >= 0);
     const tipo = depois(doc, /^Tipo Seguro\s+Vigência/);
     const ap = depois(doc, /^Número da apólice\s+Fim de vigência/);
+    // Renovação de outra seguradora: "Nome da Congênere | Número da apólice | Fim de vigência | Classe de Bônus".
+    const CONG = /^Nome da Congênere/i;
+    const cong = achar(doc, CONG) >= 0 ? {
+      cia: up(abaixo(doc, CONG, CONG).replace(/^\d+\s*-\s*/, "")),
+      fim: data(abaixo(doc, CONG, /^Fim de vigência/i)), bonus: abaixo(doc, CONG, /^Classe de Bônus/i).match(/\d+/)?.[0] || "",
+    } : null;
     const iEC = achar(doc, /^Proponente\s+CPF/);
-    const estado = [cel(doc.linhas[iEC + 1], 0), doc.linhas[iEC + 3]?.texto].join(" ");
+    // Estado civil: do quadro do condutor quando ele não é o segurado ("Nome Principal condutor | CPF | Estado Civil
+    // principal condutor"); senão, do quadro do proponente (formato antigo, que quebra o texto em linhas).
+    const COND = /^Nome Principal condutor/i;
+    const estado = (achar(doc, COND) >= 0 && abaixo(doc, COND, /^Estado Civil/i, { linhas: 2, ate: /^Deseja|^Nome Social/i }))
+      || [cel(doc.linhas[iEC + 1], 0), doc.linhas[iEC + 3]?.texto].join(" ");
     const vig = datas(rx(doc, /Vigência:\s*([^|\n]+)/));
     const segurado = cel(cab, 0);
     return extracao({
@@ -197,8 +208,8 @@ export const tokio = {
         : up(abaixo(doc, /^Nome Principal condutor/i, /^Nome Principal condutor/i)) || (/Segurado/i.test(cel(cab, 2)) ? "" : cel(cab, 2)),
       estado_civil: estadoCivil(estado),
       cep: cep(doc.texto.slice(doc.texto.indexOf("CEP de pernoite"))), uso: usoVeiculo(cel(depois(doc, /^Tipo de utilização/), 0)),
-      tipo: tipoSeguro(cel(tipo, 0)), bonus: cel(ap, 2), vencimento_anterior: data(cel(ap, 1)),
-      seguradora_anterior: /Renovação Tokio/i.test(tipo?.texto || "") ? "TOKIO MARINE" : "",
+      tipo: tipoSeguro(cel(tipo, 0)), bonus: cel(ap, 2) || cong?.bonus || "", vencimento_anterior: data(cel(ap, 1)) || cong?.fim || "",
+      seguradora_anterior: /Renovação Tokio/i.test(tipo?.texto || "") ? "TOKIO MARINE" : cong?.cia || "",
       veiculo: up(depois(doc, /^Fabricante\s+Veículo/)?.texto.replace(/\s{3,}/g, " ")), placa: placa(tipo?.texto), ano_modelo: cel(tipo, tipo ? tipo.celulas.length - 1 : 0),
       vigencia_inicio: vig[0] || "", vigencia_fim: vig[1] || "",
       data_cotacao: data(rx(doc, /Data impressão:\s*(\S+)/)), validade_cotacao: data(rx(doc, /Validade cotação:\s*(\S+)/)),
@@ -231,7 +242,7 @@ export const zurich = {
       carro_reserva: carroReserva(clausulas.match(/CARRO RESERVA[^\n]*/i)?.[0]) || "NÃO",
       vidros: /VIDROS/i.test(clausulas) ? rotuloVidros(clausulas.match(/VIDROS[^\n]*/i)?.[0]) : "NÃO CONTRATADO",
       logo_marca: servico(doc.texto, /LOGOMARCA|LOGO MARCA/i),
-      pequenos_reparos: servico(doc.texto, /MARTELINHO|PARA-?CHOQUE|REPARO RAPIDO/i),
+      pequenos_reparos: servico(doc.texto, /MARTELINHO|REPARO RAPIDO/i), para_choque: servico(doc.texto, /PARA-?CHOQUE/i),
       roda_pneu: servico(doc.texto, /RODAS?,? PNEUS?/i),
       premio_total: premio,
     });
@@ -316,7 +327,7 @@ export const suhai = {
         app: "NÃO CONTRATADO",
         guincho: assist[k].some((t) => /,\d{2}$/.test(t)) ? guincho(km) || kmGeral || "CONTRATADO" : "NÃO CONTRATADO",
         carro_reserva: "NÃO", vidros: "NÃO CONTRATADO",
-        logo_marca: false, pequenos_reparos: false, roda_pneu: false,
+        logo_marca: false, pequenos_reparos: false, para_choque: false, roda_pneu: false,
         premio_total: premio,
       });
       o.pagamentos = bloco ? resumirPagamentos("PARCELAMENTO", bloco.itens, premio) : [];

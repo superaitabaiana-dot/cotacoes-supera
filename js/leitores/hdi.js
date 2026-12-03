@@ -63,7 +63,7 @@ export const hdi = {
         carro_reserva: carroReserva(cr) || "NÃO",
         vidros: lmiVidros,
         logo_marca: servico(doc.texto, /LOGOMARCA|LOGO MARCA/i),
-        pequenos_reparos: servico(doc.texto, /MARTELINHO|REPARO RAPIDO|PARA-?CHOQUE|ARRANH/i),
+        pequenos_reparos: servico(doc.texto, /MARTELINHO|REPARO RAPIDO|ARRANH/i), para_choque: servico(doc.texto, /PARA-?CHOQUE/i),
         roda_pneu: servico(doc.texto, /RODAS?,? PNEUS?/i),
         premio_total: R(totais[k]),
       });

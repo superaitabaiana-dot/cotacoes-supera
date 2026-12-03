@@ -71,7 +71,7 @@ export function validar(dados, textos = new Map()) {
       if (!isNaN(vp) && !isNaN(tt) && Math.abs(calc - tt) > Math.max(1, tt * 0.005)) add(s.id, "pagamentos", "divergente", `${s.nome}: ${n}x ${p.valor_parcela} não fecha com o total ${p.total}.`);
       if (p.valor_parcela && !noTexto(p.valor_parcela, texto)) add(s.id, "pagamentos", "divergente", `${s.nome}: parcela ${p.valor_parcela} não localizada no PDF.`);
     }
-    const nd = [["logo_marca", "logomarca"], ["pequenos_reparos", "pequenos reparos"], ["roda_pneu", "roda e pneu"]].filter(([k]) => o[k] == null).map(([, r]) => r);
+    const nd = [["logo_marca", "logomarca"], ["pequenos_reparos", "pequenos reparos"], ["para_choque", "reparo em para-choque"], ["roda_pneu", "roda e pneu"]].filter(([k]) => o[k] == null).map(([, r]) => r);
     if (nd.length) add(s.id, "servicos", "ausente", `${s.nome}: ${nd.join(", ")} não mencionado no PDF. Confira.`);
     if (MARCADOR.test(JSON.stringify(o))) add(s.id, "marcador", "divergente", `${s.nome}: há um marcador de dado oculto num campo. Troque pelo valor real.`);
   }

@@ -92,7 +92,8 @@ export const tokioProdutos = {
         guincho: g ? (/Ilimitado/i.test(g) ? "SEM LIMITE DE KM" : up(g.replace(/^=\s*/, ""))) : "",
         carro_reserva: tem(cr[k]) ? carroReserva(cr[k]) || up(cr[k]) : "NÃO",
         vidros: tem(vid[k]) ? rotuloVidros(vid[k]) : "NÃO CONTRATADO",
-        logo_marca: tem(logo[k]), pequenos_reparos: tem(mart[k]), roda_pneu: tem(roda[k]),
+        // "Martelinho e para-choque" é um serviço só na Tokio: vale para pequenos reparos e para o para-choque.
+        logo_marca: tem(logo[k]), pequenos_reparos: tem(mart[k]), para_choque: tem(mart[k]), roda_pneu: tem(roda[k]),
         premio_total: premio,
       });
       for (const f of pag[k]) o.pagamentos.push(...resumirPagamentos(f.forma, f.itens, premio));

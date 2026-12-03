@@ -18,7 +18,7 @@ Extraia os campos com FIDELIDADE ABSOLUTA ao documento. É melhor deixar um camp
 - "franquia": até 32 caracteres, valor e tipo (ex.: "R$ 2.874,00 (REDUZIDA)"); sem casco: "NÃO SE APLICA".
 - Danos materiais, corporais e morais, APP ("R$ x POR PASSAGEIRO"), guincho ("300 KM", "SEM LIMITE DE KM"), carro reserva ("7 DIAS BÁSICO"): se não contratado, "NÃO CONTRATADO" (carro reserva: "NÃO").
 - "vidros": rótulo de até 25 caracteres ("COMPLETA", "SÓ VIDROS", "VIDROS + RETROVISORES", "NÃO CONTRATADO").
-- "logo_marca", "pequenos_reparos" (martelinho, para-choque, arranhões), "roda_pneu": true se contratado, false se não contratado, null se não mencionado.
+- "logo_marca" (vidros com logomarca), "pequenos_reparos" (martelinho, arranhões, reparo rápido), "para_choque" (reparo ou troca de para-choque), "roda_pneu": true se contratado, false se não contratado, null se não mencionado. Se o PDF junta "martelinho e para-choque" num serviço só, use o mesmo valor nos dois.
 - "outras_coberturas": só o que não cabe em outro campo, por extenso, sem siglas, até 80 caracteres.
 - "premio_total": prêmio total com IOF, à vista.
 - "pagamentos": para cada forma de pagamento, até 3 linhas: à vista, maior parcelamento sem juros e maior parcelamento com juros. "parcelas" inteiro; primeira parcela diferente vai em "valor_entrada".

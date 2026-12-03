@@ -19,7 +19,7 @@ export const COBERTURAS = [
   ["danos_morais", "Danos morais a terceiros"], ["app", "Acidentes pessoais (APP)"], ["vidros", "Vidros"], ["carro_reserva", "Carro reserva"],
   ["guincho", "Assistência e guincho"], ["outras_coberturas", "Outras coberturas"],
 ];
-export const SERVICOS = [["logo_marca", "Logomarca"], ["pequenos_reparos", "Pequenos reparos"], ["roda_pneu", "Roda e pneu"]];
+export const SERVICOS = [["logo_marca", "Logomarca"], ["pequenos_reparos", "Pequenos reparos"], ["para_choque", "Reparo em para-choque"], ["roda_pneu", "Roda e pneu"]];
 
 export function novaCotacao() {
   return { fonte: "seguradoras", comum: { tipo: "" }, seguradoras: [], fontes: [], recomendada: null, nota: "", validade_calculada: false };

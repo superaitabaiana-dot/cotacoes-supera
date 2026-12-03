@@ -48,7 +48,7 @@ function servicos(doc) {
   const t = doc.texto;
   return {
     logo_marca: servico(t, /LOGOMARCA|LOGO MARCA/i),
-    pequenos_reparos: servico(t, /MARTELINHO|REPARO RAPIDO|PARA-?CHOQUE|ARRANH|LATARIA/i),
+    pequenos_reparos: servico(t, /MARTELINHO|REPARO RAPIDO|ARRANH|LATARIA/i), para_choque: servico(t, /PARA-?CHOQUE/i),
     roda_pneu: servico(t, /RODAS?,? PNEUS?|RODA E PNEU/i),
   };
 }

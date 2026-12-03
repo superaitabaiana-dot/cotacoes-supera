@@ -155,7 +155,7 @@ export function maisProximo(cx, centros) {
 // ---------- Resultado no contrato da extração ----------
 export function opcao(o = {}) {
   return { nome: "", fipe: "", franquia: "", danos_materiais: "", danos_corporais: "", danos_morais: "", app: "", guincho: "", carro_reserva: "", vidros: "",
-    logo_marca: null, pequenos_reparos: null, roda_pneu: null, outras_coberturas: "", premio_total: "", pagamentos: [], ...o };
+    logo_marca: null, pequenos_reparos: null, para_choque: null, roda_pneu: null, outras_coberturas: "", premio_total: "", pagamentos: [], ...o };
 }
 export function extracao(o = {}) {
   return { tipo_documento: "SEGURADORA", tipo_veiculo: "", segurado: "", condutor: "", estado_civil: "", cep: "", uso: "", tipo: "", seguradora_anterior: "", bonus: "",
