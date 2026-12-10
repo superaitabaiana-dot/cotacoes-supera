@@ -65,14 +65,14 @@ export const situacaoRitmo = (ating, ritmo) => (ating >= 1 ? "ok" : ating >= rit
  * Medidor (reloginho) com faixas vermelho / amarelo / verde. valor em %.
  * faixas: { amarelo, verde, max, textos: [abaixo, meio, acima] }.
  */
-export function medidor(valor, faixas, { ritmo = null, oque = "" } = {}) {
+export function medidor(valor, faixas, { ritmo = null, oque = "", pendente = false } = {}) {
   const { amarelo, verde, max: MAX, textos } = faixas, R = 42, cx = 54, cy = 52, esp = 13, v = Math.max(0, valor || 0);
   const ang = (x) => Math.PI * (1 - Math.min(MAX, Math.max(0, x)) / MAX);
   const pt = (x, r) => [cx + r * Math.cos(ang(x)), cy - r * Math.sin(ang(x))].map((n) => n.toFixed(2));
   const arco = (a, b, cor) => { const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R); return `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" stroke="${cor}" stroke-width="${esp}" fill="none"/>`; };
   const vr = Math.round(v); // a cor segue o número que aparece na tela (99,95% aparece e conta como 100%)
   const faixa = vr < amarelo ? "abaixo" : vr < verde ? "atencao" : "ok";
-  const rot = vr < amarelo ? textos[0] : vr < verde ? textos[1] : textos[2];
+  const rot = pendente ? "Ainda não começou" : vr < amarelo ? textos[0] : vr < verde ? textos[1] : textos[2];
   const fol = MAX * 0.0067, [nx, ny] = pt(v, R - 3);
   let s = `<svg viewBox="0 0 108 64" role="img" aria-label="${Math.round(v)}% ${oque}: ${rot.toLowerCase()}">`;
   s += `<title>${Math.round(v)}% ${oque}. Vermelho: abaixo de ${amarelo}%. Amarelo: de ${amarelo}% a ${verde}%. Verde: ${verde}% ou mais.</title>`;
@@ -84,7 +84,7 @@ export function medidor(valor, faixas, { ritmo = null, oque = "" } = {}) {
   s += `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5.5" fill="currentColor"/></svg>`;
   const caixa = el("div", { class: "mt-medidor", style: "color:var(--ink)" });
   caixa.innerHTML = s;
-  caixa.append(el("div", { class: "st", style: "color:var(--fg)" }, el("b", {}, `${Math.round(v)}%`), el("i", { style: `background:${COR_SITUACAO[faixa]}` }), rot));
+  caixa.append(el("div", { class: "st", style: "color:var(--fg)" }, el("b", {}, `${Math.round(v)}%`), el("i", { style: `background:${pendente ? "var(--line-2)" : COR_SITUACAO[faixa]}` }), rot));
   return caixa;
 }
 

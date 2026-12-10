@@ -104,7 +104,7 @@ export async function telaCarteira(ctx) {
         el("label", {}, "Seguradora", sel("seg", unicos("seg"), "Todas")),
         gestor ? el("label", {}, "Consultor", sel("cons", modelo.colaboradores.map((c) => c.nome_planilha), "Todos", (n) => modelo.porNome.get(n)?.nome || n)) : null),
       el("div", { class: "mt-filtros-rodape" }, el("span", {}, `Mostrando: ${textoFiltros()}`),
-        el("button", { type: "button", class: "discreto", onclick: () => { Object.assign(F, padrao()); limite = 25; desenhar(); } }, "Limpar filtros")));
+        el("button", { type: "button", class: "mt-link", onclick: () => { Object.assign(F, padrao()); limite = 25; desenhar(); } }, "Limpar filtros")));
   }
 
   function grupos(ls) {
@@ -139,7 +139,7 @@ export async function telaCarteira(ctx) {
       : [el("tr", {}, el("td", { colspan: String(cols.length), class: "mt-vazio", style: "text-align:center;padding:28px" }, "Nenhum item com esses filtros. Experimente ampliar o período ou limpar os filtros."))];
     return el("section", { class: "mt-bloco" },
       el("div", { class: "mt-rola" }, el("table", { class: "mt-tab mt-cart" }, el("thead", {}, cab), el("tbody", {}, ...corpo))),
-      resto > 0 ? el("p", { style: "margin-top:12px" }, el("button", { type: "button", class: "discreto", id: "mtMais", onclick: () => { limite += 25; desenhar(); } }, `Mostrar mais ${Math.min(25, resto)} (faltam ${resto})`)) : null);
+      resto > 0 ? el("p", { style: "margin-top:12px" }, el("button", { type: "button", class: "mt-link", id: "mtMais", onclick: () => { limite += 25; desenhar(); } }, `Mostrar mais ${Math.min(25, resto)} (faltam ${resto})`)) : null);
   }
 
   function analises(ls) {

@@ -72,10 +72,15 @@ export async function telaMetas(ctx, nomeColaboradora) {
     const novas = modelo.lancs(c).filter((l) => ks.includes(l.k) && l.tipo === "NOVO").length;
     const fatoTri = el("div", { class: "mt-fato" }, el("div", { class: "v" }, futuro || pTri.atingimento == null ? "—" : pct(pTri.atingimento)),
       el("div", { class: "n" }, `Atingimento do ${rotTrimestre(tFoco)}${comAno(tFoco * 3, H)}`), el("div", { class: "d" }, "Meta geral. Ajusta a sua renda extra"));
+    // Período que ainda não começou: mesma montagem do protótipo, com os reloginhos parados no zero.
     if (futuro) return el("div", { class: "mt-fatos" },
-      el("div", { class: "mt-fato" }, el("div", { class: "v" }, brl0(p.meta)), el("div", { class: "n" }, "Meta de prêmio"), el("div", { class: "d" }, "Ainda não começou")),
-      el("div", { class: "mt-fato" }, el("div", { class: "v" }, String(p.previstas)), el("div", { class: "n" }, "Renovações previstas"), el("div", { class: "d" }, `Prêmio previsto ${brl0(p.premioPrevisto)}`)),
-      el("div", { class: "mt-fato" }, el("div", { class: "v" }, "—"), el("div", { class: "n" }, "Vendas novas"), el("div", { class: "d" }, "Contam para a renda extra")),
+      el("div", { class: "mt-fato" + (semMeta ? "" : " com-medidor") },
+        el("div", {}, el("div", { class: "v" }, brl0(0)), el("div", { class: "n" }, "Prêmio vendido"), el("div", { class: "d" }, semMeta ? "Sem meta neste período" : `Meta: ${brl0(p.meta)}`)),
+        semMeta ? null : medidor(0, FAIXA_PREMIO(R), { oque: "da meta de prêmio", pendente: true })),
+      el("div", { class: "mt-fato" + (p.previstas ? " com-medidor" : "") },
+        el("div", {}, el("div", { class: "v" }, `0 de ${p.previstas}`), el("div", { class: "n" }, "Renovações feitas"), el("div", { class: "d" }, p.previstas ? `Prêmio previsto ${brl0(p.premioPrevisto)}` : "Sem renovações previstas")),
+        p.previstas ? medidor(0, FAIXA_RENOV(R), { oque: "das renovações previstas", pendente: true }) : null),
+      el("div", { class: "mt-fato" }, el("div", { class: "v" }, "0"), el("div", { class: "n" }, "Vendas novas"), el("div", { class: "d" }, "Contam para a renda extra")),
       fatoTri);
     const taxa = p.taxaRenovacao;
     return el("div", { class: "mt-fatos" },
@@ -161,7 +166,7 @@ export async function telaMetas(ctx, nomeColaboradora) {
           el("div", { class: "mt-total" }, cpr ? brl2(com100) : "—"),
           el("p", { class: "mt-sub" }, cpr ? `de comissão estimada se você bater 100% da meta de ${nome}` : "sem vendas nos últimos 3 meses para estimar a comissão"),
           el("div", { class: "mt-partes" }, linhaP("Meta do mês", brl0(mm.meta)), linhaP(`Comissão no piso (${R.piso}% da meta, paga pela metade)`, brl2(com70)),
-            linhaP("Comissão batendo 100% da meta", brl2(com100)), linhaP("Renda extra", "no fim do trimestre"))),
+            linhaP("Comissão batendo 100% da meta", brl2(com100)), linhaP("Renda extra", "no fim do trimestre", "nota"))),
         el("div", {}, el("h3", {}, `Para bater a meta de ${nome}`), el("p", { class: "mt-sub", style: "font-size:13px" }, "Um plano simples para o mês."),
           el("ul", { class: "mt-lista-extra" },
             item("Por dia útil", brl0(mm.meta / diasUteis(m)), `São ${diasUteis(m)} dias úteis no mês.`),
@@ -183,7 +188,7 @@ export async function telaMetas(ctx, nomeColaboradora) {
         linhaP("Comissão de renovações no mês", brl2(com.renov)),
         linhaP("Total das comissões", brl2(com.bruto), "subtotal"),
         semMeta ? null : linhaP(`Ajuste pela meta de ${nome} (× ${rotuloAjuste(R, aMes)})`, brl2(com.ajustada), "destaque"),
-        linhaP("Renda extra", "no fim do trimestre"),
+        linhaP("Renda extra", "no fim do trimestre", "nota"),
         com.semRegra > 0 ? el("div", {}, el("span", { class: "mut", style: "font-size:13px" }, `Fora do manual (sem comissão calculada): ${brl0(com.semRegra)} em prêmio`)) : null));
     let direita;
     if (!aberto || semMeta) {
@@ -205,6 +210,7 @@ export async function telaMetas(ctx, nomeColaboradora) {
             ...(faltaMes ? ["São ", el("b", {}, brl0(faltaMes / diasRest)), ` por dia útil nos ${diasRest} dias úteis que restam. Batendo os 100%, a comissão do mês fica em cerca de `, el("b", {}, brl0(com100)), "."] : ["Acima de 100%, as comissões passam do valor integral."])),
           item("Renda extra do trimestre", pTri.atingimento == null ? "—" : `${pct(pTri.atingimento)} da meta`, ...extraTxt)));
     }
+    direita.append(el("p", { style: "margin:12px 0 0" }, el("button", { type: "button", class: "mt-link", onclick: () => ir("#/simulador") }, "Simular outro cenário no simulador de ganhos")));
     return el("div", { class: "mt-ganho" }, esquerda, direita);
   }
 
@@ -309,7 +315,7 @@ export async function telaMetas(ctx, nomeColaboradora) {
           el("div", {}, el("div", { class: "q" }, l.cli || "Cliente sem nome", el("span", { class: "mt-selo" }, l.status)), el("div", { class: "s" }, [l.desc || nomeCategoria(l.cat), l.seg].filter(Boolean).join(" · ") + (urg ? " · vence em até 2 dias" : ""))),
           el("div", { class: "p" }, brl0(l.premio)));
       })) : el("p", { class: "mt-vazio" }, "Nada pendente aqui."),
-      total ? el("p", { style: "margin-top:10px" }, el("button", { type: "button", class: "discreto", onclick: () => { definirFiltroCarteira({ ...preset, cons: c.nome_planilha }); ir("#/carteira"); } }, "Ver todas na Carteira")) : null);
+      total ? el("p", { style: "margin-top:10px" }, el("button", { type: "button", class: "mt-link", onclick: () => { definirFiltroCarteira({ ...preset, cons: c.nome_planilha }); ir("#/carteira"); } }, "Ver todas na Carteira")) : null);
   }
   desenhar(); // depois de todas as funções auxiliares estarem definidas
 }

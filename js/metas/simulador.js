@@ -52,7 +52,7 @@ export async function telaSimulador(ctx) {
             ...[["mes", "Mês"], ["tri", "Trimestre"]].map(([m, t]) => el("button", { type: "button", "aria-pressed": String(S.modo === m), onclick: () => trocarModo(m) }, t))))),
       blocoRegua(),
       el("div", { class: "linha" },
-        el("button", { type: "button", disabled: !Object.keys(hist()).length, onclick: () => { preencherHistorico(); montar(); } }, "Preencher com meu histórico"),
+        el("button", { type: "button", class: "mt-botao-sec", disabled: !Object.keys(hist()).length, onclick: () => { preencherHistorico(); montar(); } }, "Preencher com meu histórico"),
         el("span", { class: "mut", style: "font-size:13px" }, Object.keys(hist()).length ? "Usa a sua média de vendas, prêmio e comissão da corretora dos últimos 12 meses. Depois, ajuste os números à vontade." : "Ainda não há histórico de vendas na planilha para preencher.")),
       el("div", { class: "mt-sim" },
         el("section", { class: "mt-bloco", "aria-label": "Vendas por produto" }, ...PRODUTOS_SIMULADOR.map(produto)),
@@ -62,7 +62,7 @@ export async function telaSimulador(ctx) {
           refs.dicas = el("ul", { class: "mt-dicas" }), refs.comparar = el("div", { class: "mt-comparar" }),
           mes ? null : el("div", { style: "margin-top:16px" }, el("h3", {}, "Quando cai na conta"),
             el("p", { class: "sub", style: "font-size:13px;margin:2px 0 10px" }, "Comissões: pagas mês a mês. Renda extra: paga no fim do trimestre."),
-            refs.fluxo = el("div", { style: "display:flex;align-items:flex-end;gap:10px;height:90px" })))),
+            refs.fluxo = el("div", { class: "mt-fluxo" })))),
     ];
   }
 
@@ -96,7 +96,7 @@ export async function telaSimulador(ctx) {
       el("div", { class: "mt-duas-reguas" }, el("div", {},
         el("h3", {}, mes ? "Meta do mês " : "Meta geral do trimestre ", el("small", { class: "mut", style: "font-family:var(--font-body);font-size:12px" }, mes ? "ajusta as comissões" : "ajusta as comissões e a renda extra")),
         regua,
-        el("div", { class: "mt-aplica" }, el("label", {}, "Ou digite"), num, el("span", {}, "%"), el("button", { type: "button", onclick: aplicar }, "Aplicar")),
+        el("div", { class: "mt-aplica" }, el("label", {}, "Ou digite"), num, el("span", {}, "%"), el("button", { type: "button", class: "mt-botao-sec", onclick: aplicar }, "Aplicar")),
         refs.efeito,
         el("p", { class: "mt-sub", style: "font-size:12px;margin-top:6px" }, mes ? "A renda extra não entra na conta do mês: ela é apurada e paga no fim do trimestre."
           : "Na simulação do trimestre, o mesmo percentual vale para as comissões dos três meses e para a renda extra de todos os produtos (como no Exemplo 6 do manual)."))));
@@ -182,10 +182,11 @@ export async function telaSimulador(ctx) {
     repor(refs.comparar, ...(temHist ? [mes ? "Na regra anterior, este mês, com o seu histórico e as mesmas quantidades, renderia " : "Na regra anterior, com o seu histórico e as mesmas quantidades: ", el("b", {}, brl2(atual)), ". Diferença para a nova política: ",
       el("b", {}, `${dif >= 0 ? "+" : "−"}${brl2(Math.abs(dif))}`), atual > 0 ? ` (${dif >= 0 ? "+" : "−"}${Math.round((Math.abs(dif) / atual) * 100)}%).` : "."] : ["Sem histórico da regra anterior para comparar."]));
     if (refs.fluxo) {
-      const ms = mesesDoTrimestre(trimestreDe(H)), vals = ms.map((_, i) => ajustada / 3 + (i === 2 ? extra : 0)), max = Math.max(1, ...vals);
-      repor(refs.fluxo, ...ms.map((k, i) => el("div", { style: "flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end", title: `${MES_ABREV[k % 12]}: ${brl2(vals[i])}` },
-        el("div", { style: `width:100%;max-width:56px;border-radius:4px 4px 0 0;background:var(--sky);height:${Math.max(2, (vals[i] / max) * 70)}px` }),
-        el("small", { style: "font-size:12px" }, MES_ABREV[k % 12]))));
+      // Como no protótipo: 12 meses a partir do início do trimestre; comissões nos três meses dele, renda extra no último.
+      const k0 = mesesDoTrimestre(trimestreDe(H))[0], ms = [...Array(12).keys()].map((i) => k0 + i);
+      const vals = ms.map((_, i) => (i < 3 ? ajustada / 3 : 0) + (i === 2 ? extra : 0)), max = Math.max(1, ...vals);
+      repor(refs.fluxo, el("div", { class: "mt-fluxo-meses" }, ...ms.map((k, i) => el("i", { style: `height:${Math.max(2, (vals[i] / max) * 86)}px`, title: `${MES_ABREV[k % 12]}: ${brl2(vals[i])}` }))),
+        el("div", { class: "mt-fluxo-rot" }, ...ms.map((k) => el("span", {}, MES_ABREV[k % 12]))));
     }
   }
 }
