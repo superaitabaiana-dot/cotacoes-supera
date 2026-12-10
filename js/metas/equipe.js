@@ -127,7 +127,7 @@ export async function telaEquipeMetas(ctx) {
     return el("section", { class: "mt-bloco", "aria-labelledby": "mtConf" },
       el("h2", { id: "mtConf" }, "Atualização da planilha"),
       el("p", { class: "mt-sub" }, par.sincronizado_em
-        ? `Último envio da planilha em ${new Date(par.sincronizado_em).toLocaleString("pt-BR")}: ${cont.previstas ?? 0} renovações previstas, ${cont.lancamentos ?? 0} lançamentos e ${cont.colaboradores ?? 0} colaboradoras. O script envia de novo a cada 15 minutos, quando a planilha muda.`
+        ? `Última leitura da planilha em ${new Date(par.sincronizado_em).toLocaleString("pt-BR")}: ${(cont.previstas ?? 0).toLocaleString("pt-BR")} renovações previstas, ${(cont.lancamentos ?? 0).toLocaleString("pt-BR")} lançamentos e ${cont.colaboradores ?? 0} colaboradoras. O sistema só lê a planilha, sem alterar nada nela: a cada 15 minutos confere se o backoffice fez alguma atualização e, se fez, traz os números novos.`
         : "A planilha ainda não foi enviada. Siga o passo a passo do LEIA-ME (seção 9) para instalar o script."),
       naPlanilha.size ? el("div", { class: "mt-rola" }, el("table", { class: "mt-tab" },
         el("thead", {}, el("tr", {}, el("th", {}, "Colaboradora"), el("th", { class: "num" }, "Previstas na planilha"), el("th", { class: "num" }, "Previstas no sistema"), el("th", {}, "Confere?"))),
