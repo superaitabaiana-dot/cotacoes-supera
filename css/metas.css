@@ -1,5 +1,12 @@
 /* Metas, Carteira, Simulador e Metas da equipe (1.13). Classes com prefixo mt- para não colidir com o app.
    Cores pelos tokens do app (tema claro e escuro). Situações: ok (verde), atencao (amarelo), abaixo (vermelho). */
+/* Abas da Gestão de Metas, no topo de cada tela */
+.mt-abas{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:-6px}
+.mt-abas::-webkit-scrollbar{display:none}
+.mt-abas a{flex:none;white-space:nowrap;color:var(--muted);text-decoration:none;font-weight:600;padding:8px 14px;border-bottom:3px solid transparent}
+@media (max-width:560px){.mt-abas{gap:0}.mt-abas a{padding:8px 10px;font-size:14px}}
+.mt-abas a:hover{color:var(--ink)}
+.mt-abas a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
 .mt{--mt-ok:var(--ok);--mt-atencao:#c98a12;--mt-abaixo:var(--bad);--mt-ceu:var(--sky);--mt-neutro:var(--line-2)}
 .mt .mt-sub{color:var(--muted);margin-top:4px}
 .mt .mt-atualizado{font-size:13px;color:var(--muted);margin-top:6px}

@@ -1,5 +1,6 @@
 // Cotações Supera: telas e fluxo. Rotas por hash: #/cotacoes, #/nova, #/cotacao/<id>, #/equipe, #/perfil,
-// e do módulo de metas (1.13): #/metas, #/metas/<nome na planilha>, #/carteira, #/simulador, #/metas-equipe.
+// e da Gestão de Metas (1.13): #/gestao (abre Metas ou, para o gestor, Metas da equipe), #/metas, #/metas/<nome na planilha>,
+// #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
 import { criarApi } from "./api.js";
 import { CONFIG } from "./config.js";
@@ -28,8 +29,18 @@ function toast(msg, erro = false) {
 function trocar(...filhos) { repor(tela, ...filhos); tela.focus({ preventScroll: true }); window.scrollTo(0, 0); }
 function pagina(...filhos) { return el("div", { class: "pagina" }, ...filhos); }
 const ir = (h) => { location.hash = h; };
-// Contexto das telas de metas (módulos em js/metas/, carregados só quando abertos). Guarda o período escolhido entre as telas.
-const ctxMetas = { api, trocar, pagina, ir, toast, get eu() { return eu; }, get cfg() { return cfg; } };
+// Gestão de Metas (módulos em js/metas/, carregados só quando abertos): cada tela ganha no topo as abas da gestão.
+// O contexto guarda o período escolhido entre as telas.
+const ROTAS_METAS = ["gestao", "metas", "carteira", "simulador", "metas-equipe"];
+function abasMetas() {
+  const partes = location.hash.split("/"), gestor = eu?.papel === "gestor";
+  // O gestor vendo o painel de um consultor (#/metas/<nome>) continua na aba Metas da equipe.
+  const rota = gestor && partes[1] === "metas" && partes[2] ? "metas-equipe" : partes[1] || "";
+  const abas = [gestor ? ["metas-equipe", "Metas da equipe"] : null, ["metas", gestor ? "Minhas metas" : "Metas"], ["carteira", "Carteira"], ["simulador", "Simulador"]].filter(Boolean);
+  return el("nav", { class: "mt-abas", "aria-label": "Gestão de Metas" },
+    ...abas.map(([h, t]) => el("a", { href: "#/" + h, "aria-current": rota === h ? "page" : null }, t)));
+}
+const ctxMetas = { api, trocar, pagina: (...filhos) => pagina(abasMetas(), ...filhos), ir, toast, get eu() { return eu; }, get cfg() { return cfg; } };
 
 let enviandoDrive = 0; // envios em andamento: fechar a aba agora deixaria arquivos de fora
 window.addEventListener("beforeunload", (e) => { if (E?.sujo || enviandoDrive) { e.preventDefault(); e.returnValue = ""; } });
@@ -57,6 +68,7 @@ async function rotear() {
   if (rota === "nova") return telaCotacao(null);
   if (rota === "cotacao" && arg) return telaCotacao(arg);
   if (rota === "equipe" && eu.papel === "gestor") return telaEquipe();
+  if (rota === "gestao") return ir(eu.papel === "gestor" ? "#/metas-equipe" : "#/metas"); // tela inicial da Gestão de Metas
   if (rota === "metas") return (await import("./metas/painel.js")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
   if (rota === "carteira") return (await import("./metas/carteira.js")).telaCarteira(ctxMetas);
   if (rota === "simulador") return (await import("./metas/simulador.js")).telaSimulador(ctxMetas);
@@ -68,10 +80,12 @@ async function rotear() {
 function montarBarra() {
   $("#barra").hidden = false;
   const rota = location.hash.split("/")[1] || "cotacoes";
-  const link = (h, t, r) => el("a", { href: "#/" + h, "aria-current": rota === r ? "page" : null }, t);
-  repor($("#nav"), link("cotacoes", "Cotações", "cotacoes"), link("nova", "Nova cotação", "nova"),
-    link("metas", "Metas", "metas"), link("carteira", "Carteira", "carteira"), link("simulador", "Simulador", "simulador"),
-    eu.papel === "gestor" ? link("metas-equipe", "Metas da equipe", "metas-equipe") : null, eu.papel === "gestor" ? link("equipe", "Equipe", "equipe") : null);
+  // Menu principal: Cotações (a nova cotação sai do botão da lista), Gestão de Metas (Metas, Carteira, Simulador e,
+  // para o gestor, Metas da equipe, em abas) e Equipe (gestor).
+  const grupo = ROTAS_METAS.includes(rota) ? "gestao" : ["nova", "cotacao"].includes(rota) ? "cotacoes" : rota;
+  const link = (h, t, r) => el("a", { href: "#/" + h, "aria-current": grupo === r ? "page" : null }, t);
+  repor($("#nav"), link("cotacoes", "Cotações", "cotacoes"), link("gestao", "Gestão de Metas", "gestao"),
+    eu.papel === "gestor" ? link("equipe", "Equipe", "equipe") : null);
   repor($("#quem"), 
     el("a", { href: "#/perfil", style: "color:inherit;text-decoration:none;text-align:right" },
       el("div", { class: "nome" }, eu.nome || eu.email), el("div", { class: "papel" }, eu.papel === "gestor" ? "Gestor" : "Consultor")),
