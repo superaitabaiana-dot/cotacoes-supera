@@ -83,6 +83,35 @@ function apiSupabase(sb) {
     async driveEnviar(corpo) { return funcao("drive", { acao: "enviar", ...corpo }); },
     async usuarios(acao, corpo = {}) { return funcao("usuarios", { acao, ...corpo }); },
     async registrarLeitura(reg) { ok(await sb.from("leituras").insert(reg)); },
+    // ---------- Metas (cópia da planilha "Renovações e Metas"; as regras de acesso filtram o que cada um vê) ----------
+    async metasDados({ meses = 24 } = {}) {
+      const d = new Date(); d.setMonth(d.getMonth() - meses);
+      const desde = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+      // O Supabase devolve até 1.000 linhas por consulta: lê em páginas.
+      const tudo = async (tabela, colunas, filtrar = (q) => q) => {
+        const saida = [];
+        for (let de = 0; ; de += 1000) {
+          const parte = ok(await filtrar(sb.from(tabela).select(colunas)).order("id").range(de, de + 999));
+          saida.push(...parte);
+          if (parte.length < 1000) return saida;
+        }
+      };
+      const [parametros, colaboradores, categorias, previstas, lancamentos] = await Promise.all([
+        sb.from("metas_parametros").select("*").maybeSingle().then((r) => ok(r)),
+        sb.from("metas_colaboradores").select("nome_planilha,produtor,aba,incremento,mes_inicial,perfil_id").then((r) => ok(r)),
+        sb.from("metas_categorias").select("categoria,iof,grupo").then((r) => ok(r)),
+        tudo("metas_previstas", "id,responsavel,apolice,segurado,categoria,origem,fim_vigencia,mes_meta,premio_pago,principal,mes_lancado,tipo_lancado,premio_lancado,status,premio_realizado,renovacao_contada,seguradora,descricao"),
+        tudo("metas_lancamentos", "id,linha,mes,dia,segurado,seguradora,produto,categoria,produtor,premio,pct_comissao,tipo,pct_vendedor,comissao_vendedor,na_conferencia", (q) => q.gte("mes", desde)),
+      ]);
+      return { parametros: parametros || {}, colaboradores, categorias, previstas, lancamentos };
+    },
+    async metasSincronizadoEm() { return ok(await sb.from("metas_parametros").select("sincronizado_em").maybeSingle())?.sincronizado_em ?? null; },
+    async metasPerfis() { return ok(await sb.from("perfis").select("id,nome,email,papel,ativo").order("nome")); },
+    async metasLigar(nome_planilha, perfil_id) {
+      // Um usuário fica ligado a uma colaboradora só: desliga de outra antes de ligar.
+      if (perfil_id) ok(await sb.from("metas_colaboradores").update({ perfil_id: null }).eq("perfil_id", perfil_id));
+      ok(await sb.from("metas_colaboradores").update({ perfil_id: perfil_id || null }).eq("nome_planilha", nome_planilha));
+    },
     async leituras(dias = 30) {
       const desde = new Date(Date.now() - dias * 864e5).toISOString();
       return ok(await sb.from("leituras").select("leitor,seguradora,resultado,campos_ok,campos_total,faltaram,criado_em").gte("criado_em", desde).order("criado_em", { ascending: false }).limit(5000));

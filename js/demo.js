@@ -141,6 +141,29 @@ export function criarApiDemo() {
     async usoIa() { return db.uso; },
     async registrarLeitura(reg) { (db.leituras ||= []).unshift({ ...reg, criado_em: new Date().toISOString() }); salvar(); },
     async leituras() { return db.leituras || []; },
+
+    // ---------- Metas: planilha fictícia (js/metas/demo-dados.js), filtrada como as regras de acesso do Supabase ----------
+    async metasDados() {
+      const { gerarMetasDemo } = await import("./metas/demo-dados.js");
+      const d = gerarMetasDemo(new Date());
+      const lig = db.metasLigacoes || {};
+      d.colaboradores = d.colaboradores.map((c) => ({ ...c, perfil_id: Object.prototype.hasOwnProperty.call(lig, c.nome_planilha) ? lig[c.nome_planilha] : c.perfil_id }));
+      if (eu()?.papel === "gestor") return d;
+      const minha = d.colaboradores.find((c) => c.perfil_id === db.sessao);
+      if (!minha) return { ...d, colaboradores: [], previstas: [], lancamentos: [] };
+      return { ...d, colaboradores: [minha], previstas: d.previstas.filter((p) => p.responsavel === minha.nome_planilha), lancamentos: d.lancamentos.filter((l) => l.produtor === minha.produtor) };
+    },
+    async metasSincronizadoEm() { return "demo-" + JSON.stringify(db.metasLigacoes || {}); },
+    async metasPerfis() { return db.usuarios.map(semSenha); },
+    async metasLigar(nome_planilha, perfil_id) {
+      const lig = (db.metasLigacoes ||= {});
+      const { gerarMetasDemo } = await import("./metas/demo-dados.js");
+      for (const c of gerarMetasDemo(new Date()).colaboradores) {
+        const atual = Object.prototype.hasOwnProperty.call(lig, c.nome_planilha) ? lig[c.nome_planilha] : c.perfil_id;
+        if (perfil_id && atual === perfil_id) lig[c.nome_planilha] = null;
+      }
+      lig[nome_planilha] = perfil_id || null; salvar();
+    },
   };
   // ?latencia=250 simula o atraso de cada ida ao servidor (Supabase em us-west-2 visto do Brasil: ~0,25 s), para medir telas.
   const atraso = Number(new URLSearchParams(location.search).get("latencia")) || 0;

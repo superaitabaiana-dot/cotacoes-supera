@@ -1,4 +1,5 @@
-// Cotações Supera: telas e fluxo. Rotas por hash: #/cotacoes, #/nova, #/cotacao/<id>, #/equipe, #/perfil.
+// Cotações Supera: telas e fluxo. Rotas por hash: #/cotacoes, #/nova, #/cotacao/<id>, #/equipe, #/perfil,
+// e do módulo de metas (1.13): #/metas, #/metas/<nome na planilha>, #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
 import { criarApi } from "./api.js";
 import { CONFIG } from "./config.js";
@@ -27,6 +28,8 @@ function toast(msg, erro = false) {
 function trocar(...filhos) { repor(tela, ...filhos); tela.focus({ preventScroll: true }); window.scrollTo(0, 0); }
 function pagina(...filhos) { return el("div", { class: "pagina" }, ...filhos); }
 const ir = (h) => { location.hash = h; };
+// Contexto das telas de metas (módulos em js/metas/, carregados só quando abertos). Guarda o período escolhido entre as telas.
+const ctxMetas = { api, trocar, pagina, ir, toast, get eu() { return eu; }, get cfg() { return cfg; } };
 
 let enviandoDrive = 0; // envios em andamento: fechar a aba agora deixaria arquivos de fora
 window.addEventListener("beforeunload", (e) => { if (E?.sujo || enviandoDrive) { e.preventDefault(); e.returnValue = ""; } });
@@ -54,6 +57,10 @@ async function rotear() {
   if (rota === "nova") return telaCotacao(null);
   if (rota === "cotacao" && arg) return telaCotacao(arg);
   if (rota === "equipe" && eu.papel === "gestor") return telaEquipe();
+  if (rota === "metas") return (await import("./metas/painel.js")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
+  if (rota === "carteira") return (await import("./metas/carteira.js")).telaCarteira(ctxMetas);
+  if (rota === "simulador") return (await import("./metas/simulador.js")).telaSimulador(ctxMetas);
+  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js")).telaEquipeMetas(ctxMetas);
   if (rota === "perfil") return telaPerfil();
   return telaLista();
 }
@@ -62,7 +69,9 @@ function montarBarra() {
   $("#barra").hidden = false;
   const rota = location.hash.split("/")[1] || "cotacoes";
   const link = (h, t, r) => el("a", { href: "#/" + h, "aria-current": rota === r ? "page" : null }, t);
-  repor($("#nav"), link("cotacoes", "Cotações", "cotacoes"), link("nova", "Nova cotação", "nova"), eu.papel === "gestor" ? link("equipe", "Equipe", "equipe") : null);
+  repor($("#nav"), link("cotacoes", "Cotações", "cotacoes"), link("nova", "Nova cotação", "nova"),
+    link("metas", "Metas", "metas"), link("carteira", "Carteira", "carteira"), link("simulador", "Simulador", "simulador"),
+    eu.papel === "gestor" ? link("metas-equipe", "Metas da equipe", "metas-equipe") : null, eu.papel === "gestor" ? link("equipe", "Equipe", "equipe") : null);
   repor($("#quem"), 
     el("a", { href: "#/perfil", style: "color:inherit;text-decoration:none;text-align:right" },
       el("div", { class: "nome" }, eu.nome || eu.email), el("div", { class: "papel" }, eu.papel === "gestor" ? "Gestor" : "Consultor")),
