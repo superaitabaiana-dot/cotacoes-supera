@@ -132,7 +132,8 @@ export function criarApiDemo() {
       const u = db.usuarios.find((x) => x.id === corpo.id);
       if (acao === "atualizar") {
         if (u.id === db.sessao && (corpo.ativo === false || corpo.papel === "consultor")) throw new ErroApi("proprio", "Você não pode desativar nem rebaixar o próprio acesso.");
-        for (const k of ["nome", "telefone", "papel", "ativo"]) if (corpo[k] !== undefined) u[k] = corpo[k];
+        if (corpo.email !== undefined && corpo.email !== u.email && db.usuarios.some((x) => x.email === corpo.email)) throw new ErroApi("email", "Já existe um usuário com este e-mail.");
+        for (const k of ["nome", "email", "telefone", "papel", "ativo"]) if (corpo[k] !== undefined) u[k] = corpo[k];
         salvar(); return { ok: true };
       }
       if (acao === "redefinir_senha") { u.senha = corpo.senha; u.trocar_senha = true; salvar(); return { ok: true }; }

@@ -774,6 +774,7 @@ function salvarRotulo() { const b = $("#salvar"); if (b) b.textContent = "Salvar
 // ---------- Equipe (gestor) ----------
 async function telaEquipe() {
   const lista = el("div"), uso = el("div", { class: "medidor" }), saude = el("div", { class: "saude" });
+  let editando = null; // id da pessoa com nome, e-mail e telefone abertos para correção
   const carregarSaude = async () => {
     const regs = await api.leituras(30).catch(() => []);
     const nomes = Object.fromEntries(LEITORES.map((l) => [l.id, l.nome]));
@@ -803,13 +804,14 @@ async function telaEquipe() {
     const { usuarios } = await api.usuarios("listar").catch((x) => { toast(x.message, true); return { usuarios: [] }; });
     repor(lista, el("div", { class: "tabela-env" }, el("table", { class: "lista" },
       el("thead", {}, el("tr", {}, el("th", {}, "Pessoa"), el("th", {}, "Papel"), el("th", {}, "Situação"), el("th", {}, "Último acesso"), el("th", {}, ""))),
-      el("tbody", {}, ...usuarios.map((u) => el("tr", { style: "cursor:default" },
+      el("tbody", {}, ...usuarios.map((u) => u.id === editando ? linhaEdicao(u) : el("tr", { style: "cursor:default" },
         el("td", {}, el("div", { class: "cliente" }, u.nome || "—"), el("div", { class: "mut", style: "font-size:13px" }, u.email), u.telefone ? el("div", { class: "mut num", style: "font-size:13px" }, fmtTel(u.telefone)) : null),
         el("td", { "data-r": "Papel" }, el("select", { "aria-label": `Papel de ${u.nome}`, disabled: u.id === eu.id, onchange: (e) => mudar(u, { papel: e.target.value }) },
           el("option", { value: "consultor", selected: u.papel === "consultor" }, "Consultor"), el("option", { value: "gestor", selected: u.papel === "gestor" }, "Gestor"))),
         el("td", { "data-r": "Situação" }, u.ativo ? el("span", { class: "chip ok" }, u.trocar_senha ? "Ativo, aguardando 1º acesso" : "Ativo") : el("span", { class: "chip" }, "Desativado")),
         el("td", { "data-r": "Último acesso", class: "num" }, u.ultimo_acesso ? dataHora(u.ultimo_acesso) : "—"),
         el("td", {}, el("div", { class: "linha" },
+          el("button", { class: "discreto", onclick: () => { editando = u.id; carregar(); } }, "Editar"),
           el("button", { class: "discreto", onclick: () => redefinir(u) }, "Redefinir senha"),
           u.id !== eu.id ? el("button", { class: "discreto" + (u.ativo ? " perigo" : ""), onclick: () => mudar(u, { ativo: !u.ativo }) }, u.ativo ? "Desativar" : "Reativar") : null))))))));
     const registros = await api.usoIa(30).catch(() => []);
@@ -824,6 +826,32 @@ async function telaEquipe() {
         el("span", {}, usuarios.find((u) => u.id === id)?.nome || "—"), el("span", { class: "num" }, `${x.n} leituras · US$ ${custo(x).toFixed(2)}`),
         el("div", { class: "trilho" }, el("div", { class: "barra-p", style: `width:${x.n / maxN * 100}%` })))),
       por.size ? el("p", { class: "mut", style: "font-size:13px" }, `Estimativa total: US$ ${total.toFixed(2)} em 30 dias.`) : null);
+  };
+  // Correção de nome, e-mail e telefone na própria linha. O e-mail é o login: a pessoa passa a entrar com o novo.
+  const linhaEdicao = (u) => {
+    const nome = el("input", { id: "e_nome", value: u.nome || "", required: true, "aria-label": "Nome" });
+    const email = el("input", { id: "e_email", type: "email", value: u.email || "", required: true, "aria-label": "E-mail" });
+    const tel = el("input", { id: "e_tel", value: fmtTel(u.telefone || ""), inputmode: "tel", "aria-label": "Telefone", onblur: () => { tel.value = fmtTel(tel.value); } });
+    const salvar = async (e) => {
+      e.preventDefault();
+      const campos = { nome: nome.value.trim(), telefone: fmtTel(tel.value) }, novoEmail = email.value.trim().toLowerCase();
+      if (!campos.nome || !email.checkValidity()) return toast("Informe nome e e-mail válidos.", true);
+      if (novoEmail !== u.email) {
+        if (!confirm(`O e-mail é o login. ${u.nome || "A pessoa"} passará a entrar com ${novoEmail}, com a mesma senha. Confirmar?`)) return;
+        campos.email = novoEmail;
+      }
+      e.submitter && (e.submitter.disabled = true);
+      try { await api.usuarios("atualizar", { id: u.id, ...campos }); editando = null; toast("Alteração salva"); carregar(); }
+      catch (x) { toast(x.message, true); if (e.submitter) e.submitter.disabled = false; }
+    };
+    const form = el("form", { id: "editar-pessoa", class: "edicao-pessoa", onsubmit: salvar },
+      el("div", { class: "campo" }, el("label", { for: "e_nome" }, "Nome"), nome),
+      el("div", { class: "campo" }, el("label", { for: "e_email" }, "E-mail (login)"), email),
+      el("div", { class: "campo" }, el("label", { for: "e_tel" }, "Telefone"), tel),
+      el("div", { class: "linha" }, el("button", { class: "primario" }, "Salvar"),
+        el("button", { type: "button", class: "discreto", onclick: () => { editando = null; carregar(); } }, "Cancelar")));
+    setTimeout(() => nome.focus());
+    return el("tr", { style: "cursor:default" }, el("td", { colspan: 5 }, form));
   };
   const mudar = async (u, campos) => { try { await api.usuarios("atualizar", { id: u.id, ...campos }); toast("Alteração salva"); carregar(); } catch (x) { toast(x.message, true); carregar(); } };
   const mostrarSenha = (titulo, email, senha) => {
