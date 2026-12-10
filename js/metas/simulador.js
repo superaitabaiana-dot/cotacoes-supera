@@ -105,7 +105,9 @@ export async function telaSimulador(ctx) {
   function produto(p) {
     const d = S.sim[p], nome = NOME_PRODUTO[p], mes = S.modo === "mes", h = hist()[p] || {};
     const regra = R.repasse.fixo[p] != null ? `repasse fixo de ${R.repasse.fixo[p]}%` : "repasse pela faixa da corretora";
-    const aberto = p === "auto" || d.nova.qtd || d.renov.qtd;
+    // Como no protótipo: só o primeiro produto começa aberto; os demais mostram o subtotal e abrem com um clique.
+    // Os que a pessoa abrir continuam abertos ao trocar Mês/Trimestre ou preencher o histórico.
+    const abertos = (S.abertos ||= new Set(["auto"]));
     const campo = (rot, obj, chave, passo, aria) => {
       const i = el("input", { type: "number", min: "0", step: passo, inputmode: "decimal", value: String(obj[chave]), "aria-label": aria });
       i.addEventListener("input", () => { obj[chave] = parseFloat(String(i.value).replace(",", ".")) || 0; calcular(); });
@@ -131,7 +133,7 @@ export async function telaSimulador(ctx) {
         refs[`out-${p}-extra`]));
     }
     refs[`sub-${p}`] = el("span", { class: "sub-v" });
-    return el("details", { class: "mt-produto", open: aberto ? true : null },
+    return el("details", { class: "mt-produto", open: abertos.has(p) ? true : null, ontoggle: (e) => { if (e.target.open) abertos.add(p); else abertos.delete(p); } },
       el("summary", {}, el("span", {}, el("span", { class: "nome" }, nome), " ", el("span", { class: "regra" }, `· ${regra}`)), refs[`sub-${p}`]),
       ...linhas, ...extras);
   }

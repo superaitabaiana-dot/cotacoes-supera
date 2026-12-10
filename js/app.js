@@ -40,7 +40,8 @@ function abasMetas() {
   return el("nav", { class: "mt-abas", "aria-label": "Gestão de Metas" },
     ...abas.map(([h, t]) => el("a", { href: "#/" + h, "aria-current": rota === h ? "page" : null }, t)));
 }
-const ctxMetas = { api, trocar, pagina: (...filhos) => pagina(abasMetas(), ...filhos), ir, toast, get eu() { return eu; }, get cfg() { return cfg; } };
+const paginaMetas = (...filhos) => { const p = pagina(abasMetas(), ...filhos); p.classList.add("mt-pagina"); return p; };
+const ctxMetas = { api, trocar, pagina: paginaMetas, ir, toast, get eu() { return eu; }, get cfg() { return cfg; } };
 
 let enviandoDrive = 0; // envios em andamento: fechar a aba agora deixaria arquivos de fora
 window.addEventListener("beforeunload", (e) => { if (E?.sujo || enviandoDrive) { e.preventDefault(); e.returnValue = ""; } });
@@ -83,6 +84,7 @@ function montarBarra() {
   // Menu principal: Cotações (a nova cotação sai do botão da lista), Gestão de Metas (Metas, Carteira, Simulador e,
   // para o gestor, Metas da equipe, em abas) e Equipe (gestor).
   const grupo = ROTAS_METAS.includes(rota) ? "gestao" : ["nova", "cotacao"].includes(rota) ? "cotacoes" : rota;
+  document.body.classList.toggle("tela-metas", grupo === "gestao"); // cabeçalho na mesma largura do conteúdo das metas
   const link = (h, t, r) => el("a", { href: "#/" + h, "aria-current": grupo === r ? "page" : null }, t);
   repor($("#nav"), link("cotacoes", "Cotações", "cotacoes"), link("gestao", "Gestão de Metas", "gestao"),
     eu.papel === "gestor" ? link("equipe", "Equipe", "equipe") : null);
