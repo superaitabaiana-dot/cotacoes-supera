@@ -164,14 +164,17 @@ export function montarModelo(dados, { hoje = new Date(), regras = REGRAS_PADRAO 
   }
 
   /** Comissão por real vendido nos últimos 3 meses completos (base das estimativas de meses futuros). Usa o histórico. */
-  function comissaoPorReal(c) {
-    let premio = 0, com = 0;
+  function comissaoPorReal(c) { return comissaoPorRealPartes(c).total; }
+  /** Comissão por real vendido nos últimos 3 meses completos, separada em vendas novas e renovações (somam o total). */
+  function comissaoPorRealPartes(c) {
+    let premio = 0, nova = 0, renov = 0;
     for (const l of lancs(c)) {
       if (l.k < hojeIdx - 3 || l.k >= hojeIdx) continue;
       const prod = produtoDoManual(l.produto); if (!prod) continue;
-      premio += l.premio; com += comissaoVenda(regras, prod, l.tipo === "NOVO" ? "nova" : "renov", l.premio, l.pct_comissao * 100);
+      const tipo = l.tipo === "NOVO" ? "nova" : "renov", v = comissaoVenda(regras, prod, tipo, l.premio, l.pct_comissao * 100);
+      premio += l.premio; if (tipo === "nova") nova += v; else renov += v;
     }
-    return premio > 0 ? com / premio : 0;
+    return premio > 0 ? { nova: nova / premio, renov: renov / premio, total: (nova + renov) / premio } : { nova: 0, renov: 0, total: 0 };
   }
 
   /** Histórico dos últimos 12 meses completos, por produto e tipo (média por trimestre). */
@@ -231,5 +234,5 @@ export function montarModelo(dados, { hoje = new Date(), regras = REGRAS_PADRAO 
   }
 
   return { regras, hoje, hojeIdx, tolerancia, inicioMetas, naJanela, colaboradores, porNome, iof, prevs, lancs,
-    visivel, mes, periodo, comissoes, comissaoDoMes, comissaoPorReal, rendaExtra, historico, carteira, limites, mesInicial, metaDaPrevista, liquidoPrevisto };
+    visivel, mes, periodo, comissoes, comissaoDoMes, comissaoPorReal, comissaoPorRealPartes, rendaExtra, historico, carteira, limites, mesInicial, metaDaPrevista, liquidoPrevisto };
 }

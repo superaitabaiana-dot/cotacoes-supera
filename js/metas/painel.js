@@ -161,14 +161,19 @@ export async function telaMetas(ctx, nomeColaboradora) {
     const nome = nomeMes(m).toLowerCase() + comAno(m, H), mm = modelo.mes(c, m), t = trimestreDe(m), ms = mesesDoTrimestre(t);
     const pTri = modelo.periodo(c, ms), extraTxt = textoRendaExtra(t, pTri);
     if (m > H) { // futuro: estimativa
-      const cpr = comissaoPorReal(), com100 = cpr * mm.meta, com70 = com100 * (R.piso / 100) * R.abaixoDoPiso;
+      // Estimativa batendo 100% da meta, com a mesma decomposição do mês em andamento (vendas novas, renovações, total e ajuste),
+      // pela comissão por real vendido dos últimos 3 meses (pedido da Supera em 11/12/2026).
+      const cp = modelo.comissaoPorRealPartes(c), cpr = cp.total, com100 = cpr * mm.meta, nova100 = cp.nova * mm.meta, renov100 = cp.renov * mm.meta;
       return el("div", { class: "mt-ganho" },
         el("div", {}, el("h3", {}, `Meta de ${nome}`),
           el("p", { class: "mt-efeito" }, `${nomeMes(m)}${comAno(m, H)} ainda não começou. A meta do mês é de `, el("b", { style: "font-family:var(--font-body);font-size:15px" }, brl0(mm.meta)), "."),
           el("div", { class: "mt-total" }, cpr ? brl2(com100) : "—"),
           el("p", { class: "mt-sub" }, cpr ? `de comissão estimada se você bater 100% da meta de ${nome}` : "sem vendas nos últimos 3 meses para estimar a comissão"),
-          el("div", { class: "mt-partes" }, linhaP("Meta do mês", brl0(mm.meta)), linhaP(`Comissão no piso (${R.piso}% da meta, paga pela metade)`, brl2(com70)),
-            linhaP("Comissão batendo 100% da meta", brl2(com100)), linhaP("Renda extra", "no fim do trimestre", "nota"))),
+          cpr ? el("div", { class: "mt-partes" },
+            linhaP("Comissão de vendas novas no mês", brl2(nova100)), linhaP("Comissão de renovações no mês", brl2(renov100)),
+            linhaP("Total das comissões", brl2(com100), "subtotal"),
+            el("div", { class: "destaque" }, el("span", {}, `Ajuste pela meta de ${nome} (× ${rotuloAjuste(R, 100)})`), el("b", {}, brl2(com100))),
+            linhaP("Renda extra", "no fim do trimestre", "nota")) : null),
         el("div", {}, el("h3", {}, `Para bater a meta de ${nome}`), el("p", { class: "mt-sub", style: "font-size:13px" }, "Um plano simples para o mês."),
           el("ul", { class: "mt-lista-extra" },
             item("Por dia útil", brl0(mm.meta / diasUteis(m)), `São ${diasUteis(m)} dias úteis no mês.`),
