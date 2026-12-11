@@ -108,7 +108,7 @@ export async function telaMetas(ctx, nomeColaboradora) {
     } else if (at >= 1) { frase = ["Meta batida: ", el("strong", {}, pct(at * 100)), " do previsto."]; sub = aberto ? "Tudo o que vier agora é acima da meta." : `Meta de ${brl0(p.meta)}, vendido ${brl0(p.realizado)}.`; }
     else if (aberto) {
       frase = ["Faltam ", el("strong", {}, brl0(falta)), ` para a meta ${alvo}.`];
-      sub = `${at >= ri ? "Você está à frente do ritmo" : "Você está abaixo do ritmo"} esperado para hoje (${pct(ri * 100)} da meta). Para fechar, são ${brl0(falta / dias)} por dia útil nos ${dias} dias úteis que restam.`;
+      sub = `${at >= ri ? "Você está à frente do ritmo" : "Você está abaixo do ritmo"} esperado para hoje (${pct(ri * 100)} da meta). Para fechar, são ${brl0(falta / dias)} por dia útil nos ${dias} dias úteis que restam ${estado.per === "mes" ? "no mês" : estado.per === "tri" ? "no trimestre" : "no ano"}.`;
     } else { frase = ["Período fechado com ", el("strong", {}, pct(at * 100)), " da meta."]; sub = `Meta de ${brl0(p.meta)}, vendido ${brl0(p.realizado)}.`; }
     const w = Math.min(1, at), st = situacaoRitmo(at, aberto ? ri : 1);
     const pista = el("div", { class: "mt-pista", role: "img", "aria-label": semMeta ? "Sem meta" : `Vendido ${brl0(p.realizado)} de ${brl0(p.meta)} (${pct(at * 100)}).` },
@@ -134,6 +134,8 @@ export async function telaMetas(ctx, nomeColaboradora) {
       el("button", { type: "button", "aria-pressed": String(estado.ganho === "mes"), onclick: () => { estado.ganho = "mes"; desenhar(); } }, nomeMes(m)),
       el("button", { type: "button", "aria-pressed": String(estado.ganho === "tri"), onclick: () => { estado.ganho = "tri"; desenhar(); } }, rotTrimestre(t)));
     const corpo = estado.ganho === "mes" ? ganhoMes(m) : ganhoTri(t);
+    // Como no protótipo: o atalho para o simulador fecha a coluna da direita em todos os casos (mês ou trimestre; fechado, atual ou futuro).
+    corpo.lastElementChild?.append(el("p", { style: "margin:12px 0 0" }, el("button", { type: "button", class: "mt-link", onclick: () => ir("#/simulador") }, "Simular outro cenário no simulador de ganhos")));
     return el("section", { class: "mt-bloco", "aria-labelledby": "mtGanho" },
       el("div", { class: "mt-cab" },
         el("div", {}, el("h2", { id: "mtGanho" }, "Quanto você ganha"),
@@ -210,7 +212,6 @@ export async function telaMetas(ctx, nomeColaboradora) {
             ...(faltaMes ? ["São ", el("b", {}, brl0(faltaMes / diasRest)), ` por dia útil nos ${diasRest} dias úteis que restam. Batendo os 100%, a comissão do mês fica em cerca de `, el("b", {}, brl0(com100)), "."] : ["Acima de 100%, as comissões passam do valor integral."])),
           item("Renda extra do trimestre", pTri.atingimento == null ? "—" : `${pct(pTri.atingimento)} da meta`, ...extraTxt)));
     }
-    direita.append(el("p", { style: "margin:12px 0 0" }, el("button", { type: "button", class: "mt-link", onclick: () => ir("#/simulador") }, "Simular outro cenário no simulador de ganhos")));
     return el("div", { class: "mt-ganho" }, esquerda, direita);
   }
 
@@ -226,8 +227,9 @@ export async function telaMetas(ctx, nomeColaboradora) {
     const re = modelo.rendaExtra(c, t);
     return re.produtos.map(({ prod, n, base, valor }) => {
       const prox = proximaFaixa(R, prod, n), min = R.minimo[prod];
-      const dica = n < min ? [`${n} vendas novas. `, aberto ? el("span", {}, "Faltam ", el("b", {}, String(min - n)), " para começar a receber.") : `Ficou abaixo do mínimo de ${min}.`]
-        : aberto && prox ? [`${n} vendas novas. Mais `, el("b", {}, String(prox.faltam)), ` e o valor-base sobe para ${brl0(prox.valor)}.`] : [`${n} vendas novas no trimestre.`];
+      const vendas = `${n} ${n === 1 ? "venda nova" : "vendas novas"}`, falta = min - n;
+      const dica = n < min ? [`${vendas}. `, aberto ? el("span", {}, falta === 1 ? "Falta " : "Faltam ", el("b", {}, String(falta)), " para começar a receber.") : `Ficou abaixo do mínimo de ${min}.`]
+        : aberto && prox ? [`${vendas}. Mais `, el("b", {}, String(prox.faltam)), ` e o valor-base sobe para ${brl0(prox.valor)}.`] : [`${vendas} no trimestre.`];
       return el("li", {}, el("span", { class: "p" }, NOME_PRODUTO[prod], el("span", { class: "mt-selo" }, `valor-base ${brl0(base)}`)), el("span", { class: "v" }, brl2(valor)), el("span", { class: "mt-dica" }, ...dica));
     });
   }
@@ -242,10 +244,10 @@ export async function telaMetas(ctx, nomeColaboradora) {
       const cpr = comissaoPorReal(), porMes = ms.map((k) => ({ k, v: cpr * modelo.mes(c, k).meta })), total = porMes.reduce((s, x) => s + x.v, 0);
       return el("div", { class: "mt-ganho" },
         el("div", {}, el("h3", {}, titulo),
-          el("p", { class: "mt-efeito" }, "O trimestre ainda não começou. Batendo 100% da meta em cada mês, as comissões ficam em cerca de:"),
+          el("p", { class: "mt-efeito" }, "O trimestre ainda não começou. Batendo ", el("b", { style: "font-family:var(--font-body);font-size:15px" }, "100% da meta em cada mês"), ", as comissões ficam em cerca de:"),
           el("div", { class: "mt-total" }, cpr ? brl2(total) : "—"), el("p", { class: "mt-sub" }, "de comissões estimadas no trimestre, sem contar a renda extra"),
           el("div", { class: "mt-partes" }, ...porMes.map(({ k, v }) => el("div", {}, el("span", {}, `Comissões de ${nomeMes(k).toLowerCase()} `, el("small", { class: "mut" }, `· meta de ${brl0(modelo.mes(c, k).meta)}`)), el("b", {}, brl2(v)))),
-            linhaP("Renda extra · paga no fim do trimestre", "a apurar"))),
+            el("div", { class: "nota" }, el("span", {}, "Renda extra ", el("small", { class: "mut" }, "· depende das vendas novas · paga no fim do trimestre")), el("b", {}, "a apurar")))),
         direita);
     }
     const porMes = ms.map((k) => ({ k, ...modelo.comissaoDoMes(c, k) }));
@@ -291,14 +293,20 @@ export async function telaMetas(ctx, nomeColaboradora) {
       [futuro ? "A renovar" : "Pendentes", pend, "var(--line-2)"], ["Não renovadas", p.naoRenovadas, "var(--bad)"]].filter((x) => x[1] > 0);
     const rotP = rotPer(ks);
     const sub = !p.previstas ? `Nenhuma renovação prevista ${rotP}.`
-      : futuro ? `${p.previstas} apólices vencem ${rotP}, com prêmio previsto de ${brl0(p.premioPrevisto)}. O período ainda não começou: todas estão a renovar.`
+      : futuro ? `${p.previstas} apólices vencem ${rotP}, com prêmio previsto de ${brl0(p.premioPrevisto)}. O período ainda não começou: ` +
+          (p.renovadas + p.novo ? `${p.renovadas + p.novo} já ${p.renovadas + p.novo === 1 ? "foi renovada" : "foram renovadas"} antes do vencimento e ${pend} ${pend === 1 ? "está" : "estão"} a renovar.` : "todas estão a renovar.")
         : `${p.previstas} apólices ${aberto ? "vencem" : "venceram"} ${rotP}: ${p.renovadas} renovadas, ${p.novo} viraram venda nova` + (p.naoRenovadas ? `, ${pend} pendentes e ${p.naoRenovadas} não renovadas.` : ` e ${pend} pendentes.`);
     // Lista: no período em andamento, as pendentes deste mês e do próximo; no futuro, as primeiras; no passado, as não renovadas.
     const linhas = modelo.carteira([c]).filter((l) => l.prevista);
     let lista, tit, preset;
     if (futuro) { lista = linhas.filter((l) => ks.includes(l.k) && l.grupo === "A renovar"); tit = `Primeiras renovações ${rotP}`; preset = { de: ks[0], ate: ks[ks.length - 1], grupos: ["A renovar"] }; }
     else if (aberto) { lista = linhas.filter((l) => (l.k === H || l.k === H + 1) && l.grupo === "A renovar"); tit = `Pendentes de ${nomeMes(H).toLowerCase()} e ${nomeMes(H + 1).toLowerCase()}`; preset = { de: H, ate: H + 1, grupos: ["A renovar"] }; }
-    else { lista = linhas.filter((l) => ks.includes(l.k) && l.grupo !== "Fechado").sort((a, b) => b.premio - a.premio).slice(0, 6); tit = `Ficaram sem renovação ${rotP}`; preset = { de: ks[0], ate: ks[ks.length - 1], grupos: ["Não renovado", "A renovar"] }; }
+    else {
+      lista = linhas.filter((l) => ks.includes(l.k) && l.grupo !== "Fechado").sort((a, b) => b.premio - a.premio).slice(0, 6);
+      // Vencidas ainda dentro da tolerância não "ficaram sem renovação": ainda dá para renovar.
+      tit = p.naoRenovadas ? `Ficaram sem renovação ${rotP}` : `Venceram ${rotP} e ainda estão no prazo`;
+      preset = { de: ks[0], ate: ks[ks.length - 1], grupos: ["Não renovado", "A renovar"] };
+    }
     const total = lista.length;
     lista = lista.sort((a, b) => a.k * 100 + a.dia - (b.k * 100 + b.dia)).slice(0, 6);
     const hojeD = modelo.hoje.getDate();
@@ -308,7 +316,7 @@ export async function telaMetas(ctx, nomeColaboradora) {
       partes.length ? el("div", { class: "mt-funil", role: "img", "aria-label": partes.map((x) => `${x[0]}: ${x[1]}`).join(", ") }, ...partes.map(([, n, cor]) => el("i", { style: `width:${(n / p.previstas) * 100}%;background:${cor}` }))) : null,
       partes.length ? legenda(partes.map(([r, n, cor]) => [cor, `${r}: ${n}`])) : null,
       el("h3", { style: "margin-top:14px" }, tit),
-      el("p", { class: "mt-sub", style: "font-size:13px;margin-bottom:6px" }, futuro || aberto ? "Do vencimento mais próximo ao mais distante." : "Em ordem de vencimento. Vale tentar recuperar como venda nova."),
+      el("p", { class: "mt-sub", style: "font-size:13px;margin-bottom:6px" }, futuro || aberto ? "Do vencimento mais próximo ao mais distante." : p.naoRenovadas ? "Em ordem de vencimento. Vale tentar recuperar como venda nova." : "Em ordem de vencimento. Ainda dá para renovar dentro do prazo de tolerância."),
       lista.length ? el("ul", { class: "mt-ren" }, ...lista.map((l) => {
         const urg = l.k === H && l.dia >= hojeD && l.dia - hojeD <= 2;
         return el("li", {}, el("div", { class: "mt-dia" + (urg ? " vence" : "") }, el("b", {}, String(l.dia).padStart(2, "0")), el("small", {}, MES_ABREV[l.k % 12])),

@@ -169,7 +169,7 @@ export async function telaSimulador(ctx) {
     const linha = (rot, val, cls = "") => el("div", { class: "mt-l " + cls }, el("span", {}, rot), el("b", {}, val));
     repor(refs.comp, linha("Comissão de vendas novas", brl2(nova)), linha("Comissão de renovações", brl2(renov)), linha("Total das comissões", brl2(bruto), "subtotal"),
       linha(mes ? `Ajuste pela meta do mês (× ${rotuloAjuste(R, a)})` : `Ajuste pela meta (× ${rotuloAjuste(R, a)})`, brl2(ajustada), "destaque"),
-      mes ? linha("Renda extra", "no fim do trimestre") : linha("Renda extra, paga no fim do trimestre", brl2(extra)),
+      mes ? linha("Renda extra", "no fim do trimestre", "nota") : linha("Renda extra, paga no fim do trimestre", brl2(extra)),
       linha(mes ? "Total do mês" : "Total do trimestre", brl2(total), "forte"));
     repor(refs.dicas, ...(mes ? [] : dicas.slice(0, 3)).map((t) => el("li", {}, t)));
     // Comparação com a regra anterior: mesmas quantidades, com o histórico (prêmio médio, % da corretora e % que o consultor recebia).

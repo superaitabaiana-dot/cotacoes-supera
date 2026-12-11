@@ -110,15 +110,16 @@ export async function telaEquipeMetas(ctx) {
     }
     return el("section", { class: "mt-bloco", "aria-labelledby": "mtRegras" },
       el("h2", { id: "mtRegras" }, "Regras de comissionamento"),
-      el("p", { class: "mt-sub" }, `${R.versao}. O simulador, os painéis e o cálculo dos ganhos leem daqui. O consórcio fica de fora por enquanto.`),
-      el("div", { class: "mt-fatos", style: "grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px" },
-        el("div", { class: "mt-fato" }, el("div", { class: "v" }, `${R.piso}%`), el("div", { class: "n" }, "Piso de atingimento da meta")),
-        el("div", { class: "mt-fato" }, el("div", { class: "v" }, `${Math.round(R.abaixoDoPiso * 100)}%`), el("div", { class: "n" }, "Pago abaixo do piso")),
-        el("div", { class: "mt-fato" }, el("div", { class: "v" }, "× atingimento"), el("div", { class: "n" }, "Pago do piso em diante"))),
+      el("p", { class: "mt-sub" }, "Um lugar só para as tabelas do manual. O simulador, os painéis e o cálculo dos ganhos leem daqui."),
+      el("div", { class: "mt-regras-resumo" },
+        el("div", {}, el("b", {}, `${R.piso}%`), "Piso de atingimento da meta"),
+        el("div", {}, el("b", {}, `${Math.round(R.abaixoDoPiso * 100)}%`), "Pago abaixo do piso"),
+        el("div", {}, el("b", {}, "× atingimento"), "Pago do piso em diante")),
       el("p", { class: "mt-sub", style: "font-size:13px;margin-top:10px" }, "Comissões de vendas novas e renovações: atingimento da meta do mês. Renda extra: valor-base da tabela de cada produto × atingimento da meta geral de prêmio do trimestre."),
       el("div", { class: "mt-seg", role: "group", "aria-label": "Tabela", style: "margin:12px 0 4px" },
         ...[["nova", "Repasse: vendas novas"], ["renov", "Repasse: renovações"], ["extra", "Renda extra"]].map(([v, t]) => el("button", { type: "button", "aria-pressed": String(estado.regras === v), onclick: () => { estado.regras = v; desenhar(); } }, t))),
-      ...conteudo);
+      ...conteudo,
+      el("p", { class: "mt-sub", style: "font-size:13px;margin-top:10px" }, `${R.versao}. O consórcio fica de fora por enquanto.`));
   }
 
   function conferencia() {
