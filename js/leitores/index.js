@@ -1,12 +1,12 @@
 // Leitura automática por regras: identifica a seguradora pelo layout e devolve os campos no contrato da extração.
-import { allianz } from "./allianz.js";
-import { hdi } from "./hdi.js";
-import { bradesco, mapfre, suhai, tokio, zurich } from "./outras.js";
-import { portoAntigo, portoAtual } from "./porto.js";
-import { tokioProdutos } from "./tokio-produtos.js";
-import { cobertura, faltantes, resgatar, rotulo } from "./resgate.js";
-import { tipoVeiculo } from "./base.js";
-import { yelum } from "./yelum.js";
+import { allianz } from "./allianz.js?v=1.13.8";
+import { hdi } from "./hdi.js?v=1.13.8";
+import { bradesco, mapfre, suhai, tokio, zurich } from "./outras.js?v=1.13.8";
+import { portoAntigo, portoAtual } from "./porto.js?v=1.13.8";
+import { tokioProdutos } from "./tokio-produtos.js?v=1.13.8";
+import { cobertura, faltantes, resgatar, rotulo } from "./resgate.js?v=1.13.8";
+import { tipoVeiculo } from "./base.js?v=1.13.8";
+import { yelum } from "./yelum.js?v=1.13.8";
 
 export const LEITORES = [portoAtual, portoAntigo, hdi, yelum, bradesco, mapfre, tokioProdutos, tokio, zurich, suhai, allianz];
 

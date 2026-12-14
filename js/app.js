@@ -2,17 +2,17 @@
 // e da Gestão de Metas (1.13): #/gestao (abre Metas ou, para o gestor, Metas da equipe), #/metas, #/metas/<nome na planilha>,
 // #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
-import { criarApi } from "./api.js";
-import { CONFIG } from "./config.js";
-import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js";
-import { gerarDocumento, nomeArquivo } from "./documento.js";
-import { lerPdf, mask, resumoOcultos } from "./leitor.js";
-import { LEITORES, lerPorRegras } from "./leitores/index.js";
-import { lerPorOCR } from "./ocr.js";
-import { rotulo as rotuloCampo } from "./leitores/resgate.js";
-import { lerResposta, montarPrompt } from "./prompt.js";
-import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js";
-import { validar } from "./validacao.js";
+import { criarApi } from "./api.js?v=1.13.8";
+import { CONFIG } from "./config.js?v=1.13.8";
+import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.13.8";
+import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.13.8";
+import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.13.8";
+import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.13.8";
+import { lerPorOCR } from "./ocr.js?v=1.13.8";
+import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.13.8";
+import { lerResposta, montarPrompt } from "./prompt.js?v=1.13.8";
+import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.13.8";
+import { validar } from "./validacao.js?v=1.13.8";
 
 const api = await criarApi();
 const tela = $("#tela");
@@ -70,10 +70,10 @@ async function rotear() {
   if (rota === "cotacao" && arg) return telaCotacao(arg);
   if (rota === "equipe" && eu.papel === "gestor") return telaEquipe();
   if (rota === "gestao") return ir(eu.papel === "gestor" ? "#/metas-equipe" : "#/metas"); // tela inicial da Gestão de Metas
-  if (rota === "metas") return (await import("./metas/painel.js")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
-  if (rota === "carteira") return (await import("./metas/carteira.js")).telaCarteira(ctxMetas);
-  if (rota === "simulador") return (await import("./metas/simulador.js")).telaSimulador(ctxMetas);
-  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js")).telaEquipeMetas(ctxMetas);
+  if (rota === "metas") return (await import("./metas/painel.js?v=1.13.8")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
+  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.13.8")).telaCarteira(ctxMetas);
+  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.13.8")).telaSimulador(ctxMetas);
+  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.13.8")).telaEquipeMetas(ctxMetas);
   if (rota === "perfil") return telaPerfil();
   return telaLista();
 }

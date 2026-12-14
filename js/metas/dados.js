@@ -1,7 +1,7 @@
 // Carrega a cópia da planilha do Supabase (ou do modo demonstração) e monta o modelo de cálculo.
 // Fica guardada na sessão; só recarrega quando a planilha for atualizada de novo (sincronizado_em mudou).
-import { montarModelo } from "./calculo.js";
-import { regrasComAjustes } from "./regras.js";
+import { montarModelo } from "./calculo.js?v=1.13.8";
+import { regrasComAjustes } from "./regras.js?v=1.13.8";
 
 let cache = null; // { usuario, sinc, dados, perfis }
 

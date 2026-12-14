@@ -9,7 +9,7 @@
 //   sem somar prêmio de novo (o lançamento já entra como venda fora da lista).
 // - Comissão: pelo mês do lançamento, com a regra de repasse do produto; ajustada pela meta do mês.
 // - Renda extra: vendas novas do trimestre por produto (Moto não conta) × meta geral do trimestre.
-import { REGRAS_PADRAO, produtoDoManual, comissaoVenda, ajuste, valorBase } from "./regras.js";
+import { REGRAS_PADRAO, produtoDoManual, comissaoVenda, ajuste, valorBase } from "./regras.js?v=1.13.8";
 
 export const NOME_MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const MES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];

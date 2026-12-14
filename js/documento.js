@@ -4,8 +4,8 @@
 // Mantém a arte da Supera (cabeçalho, rodapé, azul-marinho e azul-céu).
 // Todas as coordenadas estão em pixels da arte (2480 x 3508, A4 a 300 dpi).
 /* global jspdf */
-import { opcaoAtual, ordenadas } from "./consolidar.js";
-import { fmtTel } from "./util.js";
+import { opcaoAtual, ordenadas } from "./consolidar.js?v=1.13.8";
+import { fmtTel } from "./util.js?v=1.13.8";
 
 const W = 2480, PW = 210, k = PW / W, PT = k * 72 / 25.4;
 const NAVY = [11, 46, 131], SKY = [30, 143, 230], SKY_CLARO = [189, 219, 247], MIST = [238, 245, 253], LINHA = [214, 225, 240], SLATE = [91, 107, 140], BRANCO = [255, 255, 255];

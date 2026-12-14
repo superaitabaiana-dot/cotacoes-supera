@@ -1,5 +1,5 @@
 // Junta as leituras de vários PDFs (uma por seguradora, ou um multicálculo) numa única cotação para conferência.
-import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js";
+import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.13.8";
 
 /** Campos do cliente, veículo e vigência, comuns a todas as seguradoras. */
 export const CAMPOS_COMUNS = [
