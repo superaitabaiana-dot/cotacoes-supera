@@ -1,5 +1,5 @@
 // HDI ("Hdi Auto Perfil"): até duas opções lado a lado (valor de mercado referenciado e valor determinado).
-import { R, achar, anoModelo, carroReserva, cep, colunaMaisProxima, data, dataExtenso, estadoCivil, extracao, franquia, guincho, opcao, resumirPagamentos, rotuloVidros, rx, servico, simNao, tipoSeguro, up, usoVeiculo, valores } from "./base.js?v=1.13.8";
+import { R, achar, anoModelo, carroReserva, cep, colunaMaisProxima, data, dataExtenso, estadoCivil, extracao, franquia, guincho, opcao, resumirPagamentos, rotuloVidros, rx, servico, simNao, tipoSeguro, up, usoVeiculo, valores } from "./base.js?v=1.13.9";
 
 const FORMAS = ["CARTÃO DE CRÉDITO", "DÉBITO EM CONTA", "CARNÊ"];
 

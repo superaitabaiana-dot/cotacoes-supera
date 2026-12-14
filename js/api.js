@@ -1,12 +1,12 @@
 // Acesso a dados. Mesma interface para o Supabase real e para o modo demonstração.
-import { CONFIG } from "./config.js?v=1.13.8";
+import { CONFIG } from "./config.js?v=1.13.9";
 
 export class ErroApi extends Error {
   constructor(codigo, mensagem) { super(mensagem); this.codigo = codigo; }
 }
 
 export async function criarApi() {
-  if (CONFIG.DEMO) return (await import("./demo.js?v=1.13.8")).criarApiDemo();
+  if (CONFIG.DEMO) return (await import("./demo.js?v=1.13.9")).criarApiDemo();
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
   return apiSupabase(createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_CHAVE));
 }
@@ -87,14 +87,21 @@ function apiSupabase(sb) {
     async metasDados({ meses = 24 } = {}) {
       const d = new Date(); d.setMonth(d.getMonth() - meses);
       const desde = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-      // O Supabase devolve até 1.000 linhas por consulta: lê em páginas.
+      // O Supabase devolve até 1.000 linhas por consulta: lê em páginas. A primeira traz o total, e as demais são
+      // pedidas todas juntas (antes, uma depois da outra: cada ida ao servidor nos EUA custa 0,35 a 0,8 s).
+      const pagina = (tabela, colunas, filtrar, de, contar) =>
+        filtrar(sb.from(tabela).select(colunas, contar ? { count: "exact" } : undefined)).order("id").range(de, de + 999);
       const tudo = async (tabela, colunas, filtrar = (q) => q) => {
-        const saida = [];
-        for (let de = 0; ; de += 1000) {
-          const parte = ok(await filtrar(sb.from(tabela).select(colunas)).order("id").range(de, de + 999));
-          saida.push(...parte);
-          if (parte.length < 1000) return saida;
+        const r1 = await pagina(tabela, colunas, filtrar, 0, true), saida = ok(r1);
+        if (saida.length < 1000) return saida;
+        const n = Math.max(1, Math.ceil((r1.count ?? 0) / 1000));
+        const resto = await Promise.all(Array.from({ length: n - 1 }, (_, i) => pagina(tabela, colunas, filtrar, (i + 1) * 1000).then((r) => ok(r))));
+        resto.forEach((p) => saida.push(...p));
+        // Se a tabela cresceu entre o total e as páginas (ou o total não veio), continua até a primeira página incompleta.
+        for (let de = n * 1000, cheia = (resto.at(-1) ?? saida).length === 1000; cheia; de += 1000) {
+          const p = ok(await pagina(tabela, colunas, filtrar, de)); saida.push(...p); cheia = p.length === 1000;
         }
+        return saida;
       };
       const [parametros, colaboradores, categorias, previstas, lancamentos] = await Promise.all([
         sb.from("metas_parametros").select("*").maybeSingle().then((r) => ok(r)),

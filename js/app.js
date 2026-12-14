@@ -2,17 +2,17 @@
 // e da Gestão de Metas (1.13): #/gestao (abre Metas ou, para o gestor, Metas da equipe), #/metas, #/metas/<nome na planilha>,
 // #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
-import { criarApi } from "./api.js?v=1.13.8";
-import { CONFIG } from "./config.js?v=1.13.8";
-import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.13.8";
-import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.13.8";
-import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.13.8";
-import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.13.8";
-import { lerPorOCR } from "./ocr.js?v=1.13.8";
-import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.13.8";
-import { lerResposta, montarPrompt } from "./prompt.js?v=1.13.8";
-import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.13.8";
-import { validar } from "./validacao.js?v=1.13.8";
+import { criarApi } from "./api.js?v=1.13.9";
+import { CONFIG } from "./config.js?v=1.13.9";
+import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.13.9";
+import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.13.9";
+import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.13.9";
+import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.13.9";
+import { lerPorOCR } from "./ocr.js?v=1.13.9";
+import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.13.9";
+import { lerResposta, montarPrompt } from "./prompt.js?v=1.13.9";
+import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.13.9";
+import { validar } from "./validacao.js?v=1.13.9";
 
 const api = await criarApi();
 const tela = $("#tela");
@@ -42,6 +42,26 @@ function abasMetas() {
 }
 const paginaMetas = (...filhos) => { const p = pagina(abasMetas(), ...filhos); p.classList.add("mt-pagina"); return p; };
 const ctxMetas = { api, trocar, pagina: paginaMetas, ir, toast, get eu() { return eu; }, get cfg() { return cfg; } };
+// Carga antecipada: logo depois de entrar, sem segurar nenhuma tela, busca os dados da planilha e os arquivos das telas
+// de metas. Quando a pessoa clicar em Gestão de Metas, tende a estar tudo pronto.
+let antecipadoPara = null;
+function anteciparMetas() {
+  if (antecipadoPara === eu.id) return;
+  antecipadoPara = eu.id;
+  const quem = eu, rodar = () => {
+    if (eu !== quem) return;
+    import("./metas/dados.js?v=1.13.9").then((m) => m.antecipar(api, quem)).catch(() => {});
+    import("./metas/painel.js?v=1.13.9").catch(() => {}); import("./metas/carteira.js?v=1.13.9").catch(() => {}); import("./metas/simulador.js?v=1.13.9").catch(() => {});
+    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.13.9").catch(() => {});
+  };
+  (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(rodar, { timeout: 2000 });
+}
+// A planilha mudou enquanto a pessoa navegava (conferência em segundo plano): redesenha Minhas metas e Metas da equipe,
+// que guardam o período escolhido. Carteira e Simulador guardam filtros e números digitados: atualizam na próxima visita.
+window.addEventListener("metas-atualizadas", () => {
+  const rota = location.hash.split("/")[1] || "";
+  if (rota === "metas" || rota === "metas-equipe") { rotear(); toast("A planilha foi atualizada: os números já são os novos."); }
+});
 
 let enviandoDrive = 0; // envios em andamento: fechar a aba agora deixaria arquivos de fora
 window.addEventListener("beforeunload", (e) => { if (E?.sujo || enviandoDrive) { e.preventDefault(); e.returnValue = ""; } });
@@ -57,23 +77,29 @@ async function rotear() {
   $("#avisoDemo").hidden = !api.demo;
   let sess;
   try { sess = await api.sessao(); } catch { sess = null; }
-  if (!sess) { eu = null; consultoresCache = null; driveLigado = null; $("#barra").hidden = true; return telaLogin(); }
+  if (!sess) {
+    // Ao sair, a memória da aba esquece os dados de quem estava logado (importa em computador compartilhado).
+    eu = null; consultoresCache = null; driveLigado = null; listaCache = null; antecipadoPara = null; $("#barra").hidden = true;
+    import("./metas/dados.js?v=1.13.9").then((m) => m.limparCacheMetas()).catch(() => {});
+    return telaLogin();
+  }
   // Perfil e configurações: lidos juntos uma vez por sessão, não a cada clique. Recarregam ao entrar, ao trocar de
   // usuário e nas telas que os alteram (Perfil, WhatsApp da Supera, troca de senha).
   if (!eu || eu.id !== sess.id) [eu, cfg] = await Promise.all([api.perfil().catch(() => null), api.config().catch(() => ({}))]);
   if (!eu || !eu.ativo) { eu = null; await api.sair(); $("#barra").hidden = true; return telaLogin("Seu acesso está desativado. Fale com o gestor."); }
   if (eu.trocar_senha) { $("#barra").hidden = true; return telaSenha(true); }
   montarBarra();
+  anteciparMetas();
   const [, rota = "cotacoes", arg] = location.hash.replace(/^#/, "").split("/");
   if (rota !== "cotacao" && rota !== "nova") E = null;
   if (rota === "nova") return telaCotacao(null);
   if (rota === "cotacao" && arg) return telaCotacao(arg);
   if (rota === "equipe" && eu.papel === "gestor") return telaEquipe();
   if (rota === "gestao") return ir(eu.papel === "gestor" ? "#/metas-equipe" : "#/metas"); // tela inicial da Gestão de Metas
-  if (rota === "metas") return (await import("./metas/painel.js?v=1.13.8")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
-  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.13.8")).telaCarteira(ctxMetas);
-  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.13.8")).telaSimulador(ctxMetas);
-  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.13.8")).telaEquipeMetas(ctxMetas);
+  if (rota === "metas") return (await import("./metas/painel.js?v=1.13.9")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
+  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.13.9")).telaCarteira(ctxMetas);
+  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.13.9")).telaSimulador(ctxMetas);
+  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.13.9")).telaEquipeMetas(ctxMetas);
   if (rota === "perfil") return telaPerfil();
   return telaLista();
 }
@@ -162,6 +188,8 @@ function telaPerfil() {
 }
 
 // ---------- Lista de cotações ----------
+// Última lista de cotações vista nesta aba (por usuário e filtros): a tela abre na hora com ela e depois se atualiza.
+let listaCache = null;
 async function telaLista() {
   const busca = el("input", { id: "busca", type: "search", placeholder: "Cliente, placa ou código" });
   let consultor = null;
@@ -175,9 +203,17 @@ async function telaLista() {
   const corpo = el("div");
   let pedido = 0;
   const carregar = async () => {
-    const meu = ++pedido;
-    const lista = await api.listarCotacoes({ busca: busca.value.trim(), consultor: consultor?.value || "" }).catch((x) => { toast(x.message, true); return []; });
-    if (meu !== pedido) return; // resposta de uma busca anterior que chegou atrasada: descarta
+    const meu = ++pedido, filtro = { busca: busca.value.trim(), consultor: consultor?.value || "" }, chave = JSON.stringify([eu.id, filtro]);
+    let mostrada = null;
+    if (listaCache?.chave === chave) { mostrada = listaCache.json; desenhar(listaCache.lista); }
+    let falhou = false;
+    const lista = await api.listarCotacoes(filtro).catch((x) => { falhou = true; if (!mostrada) toast(x.message, true); return null; });
+    if (meu !== pedido || falhou && mostrada) return; // resposta atrasada de uma busca anterior, ou sem rede com a lista já na tela
+    const json = JSON.stringify(lista || []);
+    listaCache = { chave, lista: lista || [], json };
+    if (json !== mostrada) desenhar(lista || []);
+  };
+  const desenhar = (lista) => {
     if (!lista.length) {
       repor(corpo, el("div", { class: "painel vazio" },
         el("img", { src: "assets/icone.png", alt: "" }),
@@ -734,6 +770,7 @@ async function salvarEBaixar() {
       a.id = novoId; a.salvo = true; a.estado = "salvo";
     }
     const numero = await api.salvarVersao(cot.id, d, res);
+    listaCache = null; // a lista de cotações mudou: na volta, abre já com a nova (sem mostrar a anterior antes)
     p.ok(` (${cot.codigo}, versão ${numero})`);
 
     p = passo("Gerando o PDF final");

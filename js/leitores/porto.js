@@ -1,5 +1,5 @@
 // Grupo Porto: Porto Seguro, Azul e Itaú. Dois formatos: "Orçamento de Seguro v1.0" (atual) e "Orçamento de Seguro Auto" (antigo).
-import { R, achar, anoModelo, carroReserva, cel, cep, colunaMaisProxima, data, datas, depois, extracao, franquia, guincho, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, sem, servico, tipoSeguro, up, usoVeiculo, valores } from "./base.js?v=1.13.8";
+import { R, achar, anoModelo, carroReserva, cel, cep, colunaMaisProxima, data, datas, depois, extracao, franquia, guincho, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, sem, servico, tipoSeguro, up, usoVeiculo, valores } from "./base.js?v=1.13.9";
 
 function marca(texto) {
   const t = up(sem(texto));

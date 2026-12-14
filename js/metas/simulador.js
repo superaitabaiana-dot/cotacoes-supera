@@ -1,17 +1,17 @@
 // Tela "Simulador de ganhos": o consultor informa vendas de um mês ou de um trimestre e vê quanto recebe pelas regras
 // do manual. Abre preenchido com o histórico dele (últimos 12 meses da planilha). Moto não tem renda extra.
-import { el, repor } from "../util.js?v=1.13.8";
-import { NOME_PRODUTO, PRODUTOS_SIMULADOR, repasse, faixa, ajuste, rotuloAjuste, valorBase, proximaFaixa, extraMensalAntiga } from "./regras.js?v=1.13.8";
-import { MES_ABREV, mesesDoTrimestre, trimestreDe } from "./calculo.js?v=1.13.8";
-import { brl0, brl2 } from "./comum.js?v=1.13.8";
-import { carregarMetas } from "./dados.js?v=1.13.8";
+import { el, repor } from "../util.js?v=1.13.9";
+import { NOME_PRODUTO, PRODUTOS_SIMULADOR, repasse, faixa, ajuste, rotuloAjuste, valorBase, proximaFaixa, extraMensalAntiga } from "./regras.js?v=1.13.9";
+import { MES_ABREV, mesesDoTrimestre, trimestreDe } from "./calculo.js?v=1.13.9";
+import { brl0, brl2 } from "./comum.js?v=1.13.9";
+import { carregarMetas } from "./dados.js?v=1.13.9";
 
 export async function telaSimulador(ctx) {
   const { trocar, pagina, eu } = ctx;
   trocar(pagina(el("p", { class: "mut" }, "Carregando o simulador…")));
   let base = null;
   try { base = await carregarMetas(ctx.api, eu, ctx.cfg); } catch { /* o simulador funciona sem os dados da planilha */ }
-  const modelo = base?.modelo, R = modelo?.regras || (await import("./regras.js?v=1.13.8")).REGRAS_PADRAO;
+  const modelo = base?.modelo, R = modelo?.regras || (await import("./regras.js?v=1.13.9")).REGRAS_PADRAO;
   const gestor = eu.papel === "gestor";
   let quem = base?.minha || (gestor ? modelo?.colaboradores[0] : null);
   const H = modelo?.hojeIdx ?? (new Date().getFullYear() * 12 + new Date().getMonth());
