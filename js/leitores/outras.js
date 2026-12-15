@@ -1,5 +1,5 @@
 // Bradesco, Mapfre, Tokio Marine, Zurich e Suhai: um layout próprio cada.
-import { R, abaixo, achar, anoModelo, carroReserva, cel, cep, colunaMaisProxima, data, datas, depois, estadoCivil, extracao, franquia, guincho, maisProximo, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, sem, servico, simNao, tipoSeguro, tokensComX, up, usoVeiculo, valores } from "./base.js?v=1.13.9";
+import { R, abaixo, achar, anoModelo, carroReserva, cel, cep, colunaMaisProxima, data, datas, depois, estadoCivil, extracao, franquia, guincho, maisProximo, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, sem, servico, simNao, tipoSeguro, tokensComX, up, usoVeiculo, valores } from "./base.js?v=1.13.10";
 
 const linhaDe = (doc, re) => doc.linhas.find((l) => re.test(l.texto))?.texto || "";
 /** Limite da cobertura; vazio quando a linha diz "não contratada" (o R$ 0,00 ao lado é o prêmio). */

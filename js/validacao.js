@@ -1,7 +1,7 @@
 // Regras de conferência. Dois estados: "ausente" (amarelo) e "divergente" (vermelho).
 // Princípio: a IA extrai, o consultor confere. Todo valor em R$ precisa existir no texto do PDF de origem.
-import { CAMPOS_COMUNS, divergencias, incluidas, opcaoAtual } from "./consolidar.js?v=1.13.9";
-import { hoje, moneyDigits, parseBRL, parseDate } from "./util.js?v=1.13.9";
+import { CAMPOS_COMUNS, divergencias, incluidas, opcaoAtual } from "./consolidar.js?v=1.13.10";
+import { hoje, moneyDigits, parseBRL, parseDate } from "./util.js?v=1.13.10";
 
 const ROTULO = { ...Object.fromEntries(CAMPOS_COMUNS), tipo: "Tipo de seguro", tipo_veiculo: "Tipo de veículo (auto ou moto)" };
 const OBRIGATORIOS = ["segurado", "veiculo", "vigencia_inicio", "vigencia_fim", "data_cotacao", "validade_cotacao"];

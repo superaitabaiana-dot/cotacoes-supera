@@ -1,7 +1,7 @@
 // Rede de segurança dos leitores: quando um campo vem vazio (rótulo renomeado, linha mudou de lugar),
 // procura no texto todo pelas variações mais comuns do rótulo. O valor continua copiado do PDF e o campo
 // recuperado é avisado ao consultor para conferência.
-import { R, data, datas, sem } from "./base.js?v=1.13.9";
+import { R, data, datas, sem } from "./base.js?v=1.13.10";
 
 /** Variações de rótulo por campo. A primeira linha que casar e trouxer valor é usada. */
 export const SINONIMOS = {

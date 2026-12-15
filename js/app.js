@@ -2,17 +2,17 @@
 // e da Gestão de Metas (1.13): #/gestao (abre Metas ou, para o gestor, Metas da equipe), #/metas, #/metas/<nome na planilha>,
 // #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
-import { criarApi } from "./api.js?v=1.13.9";
-import { CONFIG } from "./config.js?v=1.13.9";
-import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.13.9";
-import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.13.9";
-import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.13.9";
-import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.13.9";
-import { lerPorOCR } from "./ocr.js?v=1.13.9";
-import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.13.9";
-import { lerResposta, montarPrompt } from "./prompt.js?v=1.13.9";
-import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.13.9";
-import { validar } from "./validacao.js?v=1.13.9";
+import { criarApi } from "./api.js?v=1.13.10";
+import { CONFIG } from "./config.js?v=1.13.10";
+import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.13.10";
+import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.13.10";
+import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.13.10";
+import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.13.10";
+import { lerPorOCR } from "./ocr.js?v=1.13.10";
+import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.13.10";
+import { lerResposta, montarPrompt } from "./prompt.js?v=1.13.10";
+import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.13.10";
+import { validar } from "./validacao.js?v=1.13.10";
 
 const api = await criarApi();
 const tela = $("#tela");
@@ -50,9 +50,9 @@ function anteciparMetas() {
   antecipadoPara = eu.id;
   const quem = eu, rodar = () => {
     if (eu !== quem) return;
-    import("./metas/dados.js?v=1.13.9").then((m) => m.antecipar(api, quem)).catch(() => {});
-    import("./metas/painel.js?v=1.13.9").catch(() => {}); import("./metas/carteira.js?v=1.13.9").catch(() => {}); import("./metas/simulador.js?v=1.13.9").catch(() => {});
-    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.13.9").catch(() => {});
+    import("./metas/dados.js?v=1.13.10").then((m) => m.antecipar(api, quem)).catch(() => {});
+    import("./metas/painel.js?v=1.13.10").catch(() => {}); import("./metas/carteira.js?v=1.13.10").catch(() => {}); import("./metas/simulador.js?v=1.13.10").catch(() => {});
+    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.13.10").catch(() => {});
   };
   (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(rodar, { timeout: 2000 });
 }
@@ -80,7 +80,7 @@ async function rotear() {
   if (!sess) {
     // Ao sair, a memória da aba esquece os dados de quem estava logado (importa em computador compartilhado).
     eu = null; consultoresCache = null; driveLigado = null; listaCache = null; antecipadoPara = null; $("#barra").hidden = true;
-    import("./metas/dados.js?v=1.13.9").then((m) => m.limparCacheMetas()).catch(() => {});
+    import("./metas/dados.js?v=1.13.10").then((m) => m.limparCacheMetas()).catch(() => {});
     return telaLogin();
   }
   // Perfil e configurações: lidos juntos uma vez por sessão, não a cada clique. Recarregam ao entrar, ao trocar de
@@ -96,10 +96,10 @@ async function rotear() {
   if (rota === "cotacao" && arg) return telaCotacao(arg);
   if (rota === "equipe" && eu.papel === "gestor") return telaEquipe();
   if (rota === "gestao") return ir(eu.papel === "gestor" ? "#/metas-equipe" : "#/metas"); // tela inicial da Gestão de Metas
-  if (rota === "metas") return (await import("./metas/painel.js?v=1.13.9")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
-  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.13.9")).telaCarteira(ctxMetas);
-  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.13.9")).telaSimulador(ctxMetas);
-  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.13.9")).telaEquipeMetas(ctxMetas);
+  if (rota === "metas") return (await import("./metas/painel.js?v=1.13.10")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
+  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.13.10")).telaCarteira(ctxMetas);
+  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.13.10")).telaSimulador(ctxMetas);
+  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.13.10")).telaEquipeMetas(ctxMetas);
   if (rota === "perfil") return telaPerfil();
   return telaLista();
 }
