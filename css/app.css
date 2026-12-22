@@ -314,3 +314,46 @@ table.mesa{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14
 /* Equipe: correção de nome, e-mail e telefone na própria linha */
 .edicao-pessoa{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;align-items:end;padding:4px 0}
 @media (max-width:760px){.edicao-pessoa{grid-template-columns:1fr}}
+
+/* ---------- Cotador por produto (1.14): menu "Cotador", abas de produto e telas dos produtos sem cotador ---------- */
+.nav{position:relative;align-items:center}
+.nav button.ct-menu{background:transparent;border:0;color:rgba(255,255,255,.78);font-weight:600;padding:8px 12px;border-radius:var(--r-sm);display:inline-flex;gap:6px;align-items:center}
+.nav button.ct-menu:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nav button.ct-menu[aria-current="page"]{color:#fff;background:rgba(255,255,255,.14)}
+.ct-seta svg{display:block;transition:transform .15s}
+.ct-menu[aria-expanded="true"] .ct-seta svg{transform:rotate(180deg)}
+.ct-svg,.ct-svg svg{display:block}
+.ct-produtos{position:absolute;top:calc(100% + 10px);left:0;width:min(640px,calc(100vw - 40px));background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sombra);padding:10px;z-index:40}
+.ct-produtos[hidden]{display:none}
+.ct-produtos::before{content:"";position:absolute;top:-7px;left:36px;width:12px;height:12px;background:var(--surface);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.ct-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.nav .ct-produtos a{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;text-decoration:none;color:var(--fg);background:none}
+.nav .ct-produtos a:hover,.nav .ct-produtos a:focus-visible{background:var(--surface-2);outline:none}
+.nav .ct-produtos a:focus-visible{box-shadow:inset 0 0 0 2px var(--sky)}
+.nav .ct-produtos a[aria-current="page"]{background:var(--surface-2)}
+.ct-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);color:var(--ink)}
+.ct-produtos a:hover .ct-ico,.ct-produtos a[aria-current="page"] .ct-ico{background:var(--ink);color:var(--on-ink)}
+.ct-produtos b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink);line-height:1.15}
+.ct-produtos small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.35}
+.ct-breve{display:inline-block;font-family:var(--font-body);font-size:11.5px;font-weight:600;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;line-height:1.5}
+.ct-rodape{border-top:1px solid var(--line);margin:8px 2px 0;padding:10px 10px 4px;font-size:13px;color:var(--muted)}
+@media (max-width:620px){
+  .ct-grade{grid-template-columns:1fr}
+  .ct-produtos{position:fixed;left:10px;right:10px;width:auto;max-height:calc(100vh - 150px);overflow:auto}
+  .ct-produtos::before{display:none}
+}
+@media (prefers-reduced-motion:reduce){.ct-seta svg{transition:none}}
+.ct-abas{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:-6px}
+.ct-abas::-webkit-scrollbar{display:none}
+.ct-abas a{flex:none;white-space:nowrap;display:inline-flex;gap:8px;align-items:center;color:var(--muted);text-decoration:none;font-weight:600;padding:8px 12px;border-bottom:3px solid transparent}
+.ct-abas a:hover{color:var(--ink)}
+.ct-abas a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.ct-titulo{display:flex;gap:14px;align-items:center}
+.ct-titulo .ct-ico{width:52px;height:52px;border-radius:14px;background:var(--ink);color:var(--on-ink)}
+.ct-vazio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 20px}
+.ct-vazio .ct-ico{width:64px;height:64px;border-radius:18px}
+.ct-vazio h2{margin-top:4px}
+.ct-vazio p{color:var(--muted);max-width:52ch}
+/* Conferência do Empresarial: franquia embaixo do limite e faixas de grupo na mesa */
+.mesa input.franq{margin-top:4px;font-size:12.5px;color:var(--muted)}
+.mesa tr.grupo th{background:var(--surface-2);font-family:var(--font-display);font-size:15px;color:var(--ink);padding-top:10px;padding-bottom:10px}

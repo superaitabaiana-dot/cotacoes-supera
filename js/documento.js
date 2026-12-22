@@ -4,8 +4,9 @@
 // Mantém a arte da Supera (cabeçalho, rodapé, azul-marinho e azul-céu).
 // Todas as coordenadas estão em pixels da arte (2480 x 3508, A4 a 300 dpi).
 /* global jspdf */
-import { opcaoAtual, ordenadas } from "./consolidar.js?v=1.13.10";
-import { fmtTel } from "./util.js?v=1.13.10";
+import { opcaoAtual, ordenadas } from "./consolidar.js?v=1.14";
+import { ASSISTENCIAS_EMPRESARIAL, COBERTURAS_EMPRESARIAL } from "./empresarial.js?v=1.14";
+import { fmtTel } from "./util.js?v=1.14";
 
 const W = 2480, PW = 210, k = PW / W, PT = k * 72 / 25.4;
 const NAVY = [11, 46, 131], SKY = [30, 143, 230], SKY_CLARO = [189, 219, 247], MIST = [238, 245, 253], LINHA = [214, 225, 240], SLATE = [91, 107, 140], BRANCO = [255, 255, 255];
@@ -27,6 +28,8 @@ async function dataUrl(caminho) {
 }
 export async function carregarArte(base = "assets/") {
   if (!IMG) IMG = { cab: await dataUrl(base + "pdf_cabecalho.jpg"), cabMoto: await dataUrl(base + "pdf_cabecalho_moto.jpg"), rod: await dataUrl(base + "pdf_rodape.jpg") };
+  // Faixa "Seguro Empresarial": mesma arte, com o título recriado na fonte calibrada no "Seguro Auto" (Figtree 700).
+  if (!IMG.cabEmp) IMG.cabEmp = await dataUrl(base + "pdf_cabecalho_empresarial.jpg").catch(() => IMG.cab);
   return IMG;
 }
 
@@ -103,9 +106,15 @@ export const LINHAS_DOC = [
   ["logo_marca", "Vidros com Logomarca"],
   ["para_choque", "Reparo em Para-choque"],
 ];
+// Coberturas e assistências do Seguro Empresarial: definidas em empresarial.js (mesma lista da conferência).
+const LINHAS_DOC_EMPRESARIAL = COBERTURAS_EMPRESARIAL, ASSISTENCIAS_DOC_EMPRESARIAL = ASSISTENCIAS_EMPRESARIAL;
 const SERVICOS_DOC = new Set(["pequenos_reparos", "logo_marca", "para_choque"]);
-function valorDoc(chave, o) {
-  if (SERVICOS_DOC.has(chave)) return o[chave] === true ? "INCLUSO" : o[chave] === false ? "NÃO CONTRATADO" : "";
+function valorDoc(chave, o, produto = "auto") {
+  if (SERVICOS_DOC.has(chave) || (produto === "empresarial" && chave.startsWith("s_"))) return o[chave] === true ? "INCLUSO" : o[chave] === false ? "NÃO CONTRATADO" : "";
+  if (produto === "empresarial" && chave !== "premio_total") {
+    const v = o[chave] || "", f = o["f_" + chave] || "";
+    return f && !naoContratado(v) ? { v, sub: /^sem franquia$/i.test(f) || /^franquia/i.test(f) ? f : `Franquia: ${f}` } : v;
+  }
   const v = o[chave] || "";
   if (chave === "franquia") return soValor(v);
   if (chave === "fipe") return fipeDoc(v);
@@ -158,9 +167,9 @@ function rodape(pdf, ctx) {
 /** Cabeçalho da Supera + faixa da unidade (como no modelo: unidade, CNPJ, cidade, e-mail do consultor e ID). */
 function moldura(pdf, ctx, nova) {
   if (nova) pdf.addPage();
-  // Cabeçalho "Seguro Auto" ou "Seguro Moto" (mesma arte, só a palavra muda), conforme o veículo lido nos PDFs.
-  const moto = ctx.tipoVeiculo === "MOTO";
-  pdf.addImage(moto ? IMG.cabMoto : IMG.cab, "JPEG", 0, 0, PW, 345 * k, moto ? "cabMoto" : "cab", "FAST");
+  // Cabeçalho "Seguro Auto", "Seguro Moto" ou "Seguro Empresarial" (mesma arte, só o título muda).
+  const [img, nome] = ctx.produto === "empresarial" ? [IMG.cabEmp, "cabEmp"] : ctx.tipoVeiculo === "MOTO" ? [IMG.cabMoto, "cabMoto"] : [IMG.cab, "cab"];
+  pdf.addImage(img, "JPEG", 0, 0, PW, 345 * k, nome, "FAST");
   pdf.addImage(IMG.rod, "JPEG", 0, 3240 * k, PW, 268 * k, "rod", "FAST");
   rodape(pdf, ctx);
   texto(pdf, EMPRESA.unidade, X0, 420, { px: 34 });
@@ -176,7 +185,8 @@ function moldura(pdf, ctx, nova) {
 
 // ---------- Blocos da primeira página ----------
 function abertura(pdf, dados, y) {
-  const c = dados.comum, nome = saudacao(c.segurado);
+  const c = dados.comum, emp = dados.produto === "empresarial";
+  const nome = emp ? titulo(String(c.segurado || "").replace(/\s+(LTDA|ME|EPP|EIRELI|S\/?A)\.?$/i, "")) : saudacao(c.segurado);
   texto(pdf, "Olá,", X0, y, { px: 56 });
   fonte(pdf, 56, NAVY, "bold"); const w = largura(pdf, "Olá, ");
   texto(pdf, nome, X0 + w, y, { px: 56, cor: SKY, max: X1 - X0 - w });
@@ -184,7 +194,11 @@ function abertura(pdf, dados, y) {
   y += 150;
   const tipo = c.tipo === "RENOVACAO" ? "Renovação" : c.tipo === "NOVO" ? "Seguro novo" : "";
   const menor = /^S/i.test(c.cobertura_menor_25 || "") ? "Sim" : /^N/i.test(c.cobertura_menor_25 || "") ? "Não" : "";
-  const grade = [
+  const grade = emp ? [
+    [["Tipo de cotação:", tipo], ["Início/Fim vigência:", c.vigencia_inicio && c.vigencia_fim ? `${c.vigencia_inicio} - ${c.vigencia_fim}` : ""], ["Atividade:", c.atividade]],
+    [["Segurado(a):", c.segurado], ["CNPJ:", c.cnpj], ["Local segurado:", c.endereco]],
+    [["Construção:", c.construcao], ["Valor em risco (prédio e conteúdo):", c.valor_risco], ["Lucros cessantes:", c.lucros_cessantes]],
+  ] : [
     [["Tipo de cotação:", tipo], ["Início/Fim vigência:", c.vigencia_inicio && c.vigencia_fim ? `${c.vigencia_inicio} - ${c.vigencia_fim}` : ""], ["CEP pernoite:", c.cep]],
     [["Segurado(a):", c.segurado], ["Condutor(a):", c.condutor], ["Marca/Modelo:", c.veiculo]],
     [["Menores de 25 anos na residência:", menor], ["Estado civil do condutor:", titulo(c.estado_civil)], ["Placa · Ano/modelo:", [c.placa, c.ano_modelo].filter(Boolean).join(" · ")]], // ano junto da placa (pedido da Supera em 15/12/2026)
@@ -218,10 +232,11 @@ function colunas(n, total) { const w = (X1 - X0 - LARG_ROT) / (total >= 3 ? 3 : 
 /** Número da cotação na seguradora, como está no PDF dela (vai abaixo da logo, como no modelo). */
 export function idCotacao(s) { return s.numero ? `ID: ${s.numero}` : ""; }
 
-function cabecalhoTabela(pdf, dados, bloco, cols, y, logos) {
+function cabecalhoTabela(pdf, dados, bloco, cols, y, logos, rotulo = "Coberturas básicas") {
   const temId = bloco.some((s) => s.numero), alt = temId ? 170 : 130;
   caixa(pdf, X0, y, X1, y + alt, { fundo: MIST });
-  texto(pdf, "Coberturas básicas", X0 + 30, y + alt / 2 + 12, { px: 32 });
+  const rot = quebrar(pdf, rotulo, LARG_ROT - 60, 32, "bold");
+  rot.forEach((l, i) => texto(pdf, l, X0 + 30, y + alt / 2 + 12 - (rot.length - 1) * 19 + i * 38, { px: 32 }));
   bloco.forEach((s, i) => {
     const { cx, w } = cols[i], logo = logos[i];
     traco(pdf, cx - w / 2, y, cx - w / 2, y + alt, BRANCO, 4);
@@ -237,13 +252,16 @@ function cabecalhoTabela(pdf, dados, bloco, cols, y, logos) {
   return y + alt;
 }
 
-const T = { rot: 30, val: 32, preco: 38, passo: 42, pagForma: 26, pagPlano: 30, pagPasso: 40 }; // tamanhos (px da arte)
+const T = { rot: 30, val: 32, preco: 38, passo: 42, sub: 24, subPasso: 32, pagForma: 26, pagPlano: 30, pagPasso: 40 }; // tamanhos (px da arte)
+/** Célula: texto, ou { v, sub } com uma linha menor embaixo do valor (a franquia no Empresarial). */
 function linhaTabela(pdf, rotulo, celulas, cols, y, { destaque = false } = {}) {
   const rotLs = quebrar(pdf, rotulo, LARG_ROT - 60, T.rot, "bold");
   const px = destaque ? T.preco : T.val, peso = destaque ? "bold" : "normal";
-  const vals = celulas.map((v, i) => (naoContratado(v) ? null : quebrar(pdf, v || "—", cols[i].w - 50, px, peso).slice(0, 3)));
-  const n = Math.max(rotLs.length, ...vals.map((v) => (v ? v.length : 1)));
-  const alt = Math.max(88, 46 + n * T.passo), meioL = (ls) => (ls.length - 1) * T.passo / 2;
+  const cel = celulas.map((c) => (c && typeof c === "object" ? c : { v: c, sub: "" }));
+  const vals = cel.map((c, i) => (naoContratado(c.v) ? null : quebrar(pdf, c.v || "—", cols[i].w - 50, px, peso).slice(0, 3)));
+  const subs = cel.map((c, i) => (vals[i] && c.sub ? quebrar(pdf, c.sub, cols[i].w - 50, T.sub, "normal").slice(0, 2) : []));
+  const altCel = (i) => (vals[i] ? vals[i].length : 1) * T.passo + subs[i].length * T.subPasso;
+  const alt = Math.max(88, 46 + Math.max(rotLs.length * T.passo, ...cel.map((_, i) => altCel(i)))), meioL = (ls) => (ls.length - 1) * T.passo / 2;
   return {
     alt,
     desenhar(yy) {
@@ -252,12 +270,25 @@ function linhaTabela(pdf, rotulo, celulas, cols, y, { destaque = false } = {}) {
       vals.forEach((ls, i) => {
         const { cx } = cols[i];
         if (!ls) return xis(pdf, cx, meio);
+        const topo = meio - altCel(i) / 2; // valor e, embaixo, a linha menor, centralizados juntos na célula
         fonte(pdf, px, destaque ? SKY : NAVY, peso);
-        ls.forEach((l, li) => pdf.text(l, cx * k, (meio + 12 - meioL(ls) + li * T.passo) * k, { align: "center" }));
+        ls.forEach((l, li) => pdf.text(l, cx * k, (topo + T.passo / 2 + 12 + li * T.passo) * k, { align: "center" }));
+        fonte(pdf, T.sub, SLATE, "normal");
+        subs[i].forEach((l, li) => pdf.text(l, cx * k, (topo + ls.length * T.passo + T.subPasso / 2 + 9 + li * T.subPasso) * k, { align: "center" }));
       });
       traco(pdf, X0, yy + alt, X1, yy + alt);
     },
   };
+}
+
+/** Faixa de grupo dentro da tabela (Empresarial), no mesmo estilo do cabeçalho "Coberturas básicas". */
+function faixaGrupo(pdf, rotulo) {
+  const alt = 84;
+  return { alt, grupo: true, desenhar(yy) {
+    caixa(pdf, X0, yy, X1, yy + alt, { fundo: MIST });
+    texto(pdf, rotulo, X0 + 30, yy + alt / 2 + 11, { px: 30 });
+    traco(pdf, X0, yy + alt, X1, yy + alt, LINHA, 4);
+  } };
 }
 
 /** Formas de pagamento do bloco. Se não couber, continua na página seguinte com o cabeçalho repetido. */
@@ -313,7 +344,19 @@ export async function gerarDocumento(dados, ctx) {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
   const segs = ordenadas(dados);
-  ctx = { ...ctx, tipoVeiculo: dados.comum.tipo_veiculo === "MOTO" ? "MOTO" : "AUTO" }; // título "Seguro Moto" ou "Seguro Auto"
+  const produto = dados.produto === "empresarial" ? "empresarial" : "auto";
+  ctx = { ...ctx, produto, tipoVeiculo: dados.comum.tipo_veiculo === "MOTO" ? "MOTO" : "AUTO" }; // título "Seguro Moto", "Seguro Auto" ou "Seguro Empresarial"
+  // Tabelas de cada bloco de seguradoras. No Empresarial, coberturas (o que a seguradora indeniza) e assistências
+  // (serviços no local) ficam separadas, com uma frase explicando a diferença antes das assistências.
+  // Empresarial: coberturas que nenhuma seguradora cotou saem do documento (e a faixa de grupo que ficar vazia)
+  const cotada = (k) => segs.some((s) => { const v = opcaoAtual(s)[k]; return v && v !== "NÃO CONTRATADO"; });
+  const coberturasDoc = LINHAS_DOC_EMPRESARIAL.filter(([k], i, l) => k === "premio_total" || (k === "grupo"
+    ? l.slice(i + 1, (l.findIndex(([k2], j) => j > i && k2 === "grupo") + 1 || l.length + 1) - 1).some(([k2]) => cotada(k2)) : cotada(k)));
+  const TABELAS = produto === "empresarial"
+    ? [{ rotulo: "Coberturas", linhas: coberturasDoc },
+      { rotulo: "Assistências e serviços", linhas: ASSISTENCIAS_DOC_EMPRESARIAL,
+        nota: "Coberturas são o que a seguradora indeniza em caso de sinistro. Assistências são serviços de atendimento no local, como chaveiro e eletricista." }]
+    : [{ rotulo: "Coberturas básicas", linhas: LINHAS_DOC }];
   const nomesPorPagina = [new Set()];
   const novaPagina = () => { moldura(pdf, ctx, true); nomesPorPagina.push(new Set()); return TOPO; };
 
@@ -322,14 +365,24 @@ export async function gerarDocumento(dados, ctx) {
   for (let b = 0; b < segs.length; b += 3) {
     const bloco = segs.slice(b, b + 3), cols = colunas(bloco.length, segs.length);
     const logos = await Promise.all(bloco.map((s) => carregarLogo(s.nome, base)));
-    const linhas = LINHAS_DOC.map(([chave, rot]) => linhaTabela(pdf, rot, bloco.map((s) => valorDoc(chave, opcaoAtual(s))), cols, 0, { destaque: chave === "premio_total" }));
-    // Começa o bloco numa página nova se não couberem o cabeçalho e ao menos 3 linhas.
-    if (y + 170 + linhas.slice(0, 3).reduce((a, l) => a + l.alt, 0) > LIMITE_Y) y = novaPagina();
-    y = cabecalhoTabela(pdf, dados, bloco, cols, y, logos);
-    bloco.forEach((s) => nomesPorPagina.at(-1).add(s.nome));
-    for (const l of linhas) {
-      if (y + l.alt > LIMITE_Y) { y = novaPagina(); y = cabecalhoTabela(pdf, dados, bloco, cols, y, logos); bloco.forEach((s) => nomesPorPagina.at(-1).add(s.nome)); }
-      l.desenhar(y); y += l.alt;
+    for (const [ti, tab] of TABELAS.entries()) {
+      const linhas = tab.linhas.map(([chave, rot]) => chave === "grupo" ? faixaGrupo(pdf, rot)
+        : linhaTabela(pdf, rot, bloco.map((s) => valorDoc(chave, opcaoAtual(s), produto)), cols, 0, { destaque: chave === "premio_total" }));
+      const notaLs = tab.nota ? quebrar(pdf, tab.nota, X1 - X0, 26, "normal") : [], altNota = notaLs.length ? 40 + notaLs.length * 36 : 0;
+      if (ti > 0) y += 50;
+      // Começa a tabela numa página nova se não couberem a frase, o cabeçalho e ao menos 3 linhas. A tabela das
+      // assistências (curta) não se divide: se não couber inteira aqui e couber numa página nova, vai toda para lá.
+      const altTotal = altNota + 170 + linhas.reduce((a, l) => a + l.alt, 0);
+      if (y + altNota + 170 + linhas.slice(0, 3).reduce((a, l) => a + l.alt, 0) > LIMITE_Y
+        || (ti > 0 && y + altTotal > LIMITE_Y && TOPO + altTotal <= LIMITE_Y)) y = novaPagina();
+      if (notaLs.length) { fonte(pdf, 26, SLATE, "normal"); notaLs.forEach((l, i) => pdf.text(l, X0 * k, (y + 26 + i * 36) * k)); y += altNota; }
+      y = cabecalhoTabela(pdf, dados, bloco, cols, y, logos, tab.rotulo);
+      bloco.forEach((s) => nomesPorPagina.at(-1).add(s.nome));
+      for (const [n, l] of linhas.entries()) {
+        // Uma faixa de grupo nunca fica sozinha no fim da página: vai junto com a primeira linha do grupo.
+        if (y + l.alt + (l.grupo ? linhas[n + 1]?.alt || 0 : 0) > LIMITE_Y) { y = novaPagina(); y = cabecalhoTabela(pdf, dados, bloco, cols, y, logos, tab.rotulo); bloco.forEach((s) => nomesPorPagina.at(-1).add(s.nome)); }
+        l.desenhar(y); y += l.alt;
+      }
     }
     y = blocoPagamentos(pdf, bloco, cols, y + 50, () => { const t = novaPagina(); bloco.forEach((s) => nomesPorPagina.at(-1).add(s.nome)); return t; });
   }

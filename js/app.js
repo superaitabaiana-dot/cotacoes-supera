@@ -2,17 +2,20 @@
 // e da Gestão de Metas (1.13): #/gestao (abre Metas ou, para o gestor, Metas da equipe), #/metas, #/metas/<nome na planilha>,
 // #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
-import { criarApi } from "./api.js?v=1.13.10";
-import { CONFIG } from "./config.js?v=1.13.10";
-import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.13.10";
-import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.13.10";
-import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.13.10";
-import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.13.10";
-import { lerPorOCR } from "./ocr.js?v=1.13.10";
-import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.13.10";
-import { lerResposta, montarPrompt } from "./prompt.js?v=1.13.10";
-import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.13.10";
-import { validar } from "./validacao.js?v=1.13.10";
+import { criarApi } from "./api.js?v=1.14";
+import { abasProdutos, icone, menuCotador, produto, rotaProduto, telaProdutoSemCotador } from "./produtos.js?v=1.14";
+import { COBERTURAS_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.14";
+import { lerEmpresarialPorRegras } from "./leitores/empresarial.js?v=1.14";
+import { CONFIG } from "./config.js?v=1.14";
+import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, perfilProduto, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.14";
+import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.14";
+import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.14";
+import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.14";
+import { lerPorOCR } from "./ocr.js?v=1.14";
+import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.14";
+import { lerResposta, montarPrompt } from "./prompt.js?v=1.14";
+import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.14";
+import { validar } from "./validacao.js?v=1.14";
 
 const api = await criarApi();
 const tela = $("#tela");
@@ -50,9 +53,9 @@ function anteciparMetas() {
   antecipadoPara = eu.id;
   const quem = eu, rodar = () => {
     if (eu !== quem) return;
-    import("./metas/dados.js?v=1.13.10").then((m) => m.antecipar(api, quem)).catch(() => {});
-    import("./metas/painel.js?v=1.13.10").catch(() => {}); import("./metas/carteira.js?v=1.13.10").catch(() => {}); import("./metas/simulador.js?v=1.13.10").catch(() => {});
-    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.13.10").catch(() => {});
+    import("./metas/dados.js?v=1.14").then((m) => m.antecipar(api, quem)).catch(() => {});
+    import("./metas/painel.js?v=1.14").catch(() => {}); import("./metas/carteira.js?v=1.14").catch(() => {}); import("./metas/simulador.js?v=1.14").catch(() => {});
+    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.14").catch(() => {});
   };
   (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(rodar, { timeout: 2000 });
 }
@@ -80,7 +83,7 @@ async function rotear() {
   if (!sess) {
     // Ao sair, a memória da aba esquece os dados de quem estava logado (importa em computador compartilhado).
     eu = null; consultoresCache = null; driveLigado = null; listaCache = null; antecipadoPara = null; $("#barra").hidden = true;
-    import("./metas/dados.js?v=1.13.10").then((m) => m.limparCacheMetas()).catch(() => {});
+    import("./metas/dados.js?v=1.14").then((m) => m.limparCacheMetas()).catch(() => {});
     return telaLogin();
   }
   // Perfil e configurações: lidos juntos uma vez por sessão, não a cada clique. Recarregam ao entrar, ao trocar de
@@ -90,29 +93,35 @@ async function rotear() {
   if (eu.trocar_senha) { $("#barra").hidden = true; return telaSenha(true); }
   montarBarra();
   anteciparMetas();
-  const [, rota = "cotacoes", arg] = location.hash.replace(/^#/, "").split("/");
+  const [, rota = "cotacoes", arg, arg2] = location.hash.replace(/^#/, "").split("/");
   if (rota !== "cotacao" && rota !== "nova") E = null;
   if (rota === "nova") return telaCotacao(null);
   if (rota === "cotacao" && arg) return telaCotacao(arg);
   if (rota === "equipe" && eu.papel === "gestor") return telaEquipe();
+  if (rota === "cotador") {
+    if (!produto(arg) || arg === "auto") return ir("#/cotacoes");
+    if (produto(arg).estado !== "pronto") return telaProdutoSemCotador(pagina, trocar, arg);
+    return arg2 === "nova" ? telaCotacao(null, arg) : telaLista(arg);
+  }
   if (rota === "gestao") return ir(eu.papel === "gestor" ? "#/metas-equipe" : "#/metas"); // tela inicial da Gestão de Metas
-  if (rota === "metas") return (await import("./metas/painel.js?v=1.13.10")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
-  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.13.10")).telaCarteira(ctxMetas);
-  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.13.10")).telaSimulador(ctxMetas);
-  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.13.10")).telaEquipeMetas(ctxMetas);
+  if (rota === "metas") return (await import("./metas/painel.js?v=1.14")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
+  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.14")).telaCarteira(ctxMetas);
+  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.14")).telaSimulador(ctxMetas);
+  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.14")).telaEquipeMetas(ctxMetas);
   if (rota === "perfil") return telaPerfil();
   return telaLista();
 }
 
 function montarBarra() {
   $("#barra").hidden = false;
-  const rota = location.hash.split("/")[1] || "cotacoes";
-  // Menu principal: Cotações (a nova cotação sai do botão da lista), Gestão de Metas (Metas, Carteira, Simulador e,
-  // para o gestor, Metas da equipe, em abas) e Equipe (gestor).
-  const grupo = ROTAS_METAS.includes(rota) ? "gestao" : ["nova", "cotacao"].includes(rota) ? "cotacoes" : rota;
+  const [, rota = "cotacoes", arg] = location.hash.split("/");
+  // Menu principal: Cotador (abre os produtos; o Auto é o padrão e a nova cotação sai do botão da lista), Gestão de Metas
+  // (Metas, Carteira, Simulador e, para o gestor, Metas da equipe, em abas) e Equipe (gestor).
+  const grupo = ROTAS_METAS.includes(rota) ? "gestao" : ["cotacoes", "nova", "cotacao", "cotador"].includes(rota) ? "cotador" : rota;
+  const produtoAtual = grupo !== "cotador" ? null : rota === "cotador" ? (produto(arg) ? arg : "auto") : "auto";
   document.body.classList.toggle("tela-metas", grupo === "gestao"); // cabeçalho na mesma largura do conteúdo das metas
   const link = (h, t, r) => el("a", { href: "#/" + h, "aria-current": grupo === r ? "page" : null }, t);
-  repor($("#nav"), link("cotacoes", "Cotações", "cotacoes"), link("gestao", "Gestão de Metas", "gestao"),
+  repor($("#nav"), ...menuCotador(produtoAtual), link("gestao", "Gestão de Metas", "gestao"),
     eu.papel === "gestor" ? link("equipe", "Equipe", "equipe") : null);
   repor($("#quem"), 
     el("a", { href: "#/perfil", style: "color:inherit;text-decoration:none;text-align:right" },
@@ -190,8 +199,9 @@ function telaPerfil() {
 // ---------- Lista de cotações ----------
 // Última lista de cotações vista nesta aba (por usuário e filtros): a tela abre na hora com ela e depois se atualiza.
 let listaCache = null;
-async function telaLista() {
-  const busca = el("input", { id: "busca", type: "search", placeholder: "Cliente, placa ou código" });
+async function telaLista(prod = "auto") {
+  const P = produto(prod), emp = prod === "empresarial", novaHref = prod === "auto" ? "#/nova" : rotaProduto(prod) + "/nova";
+  const busca = el("input", { id: "busca", type: "search", placeholder: emp ? "Empresa ou código" : "Cliente, placa ou código" });
   let consultor = null;
   if (eu.papel === "gestor") {
     // A lista de consultores serve só ao filtro: carrega em paralelo, fica guardada na sessão e não segura a tela.
@@ -203,7 +213,7 @@ async function telaLista() {
   const corpo = el("div");
   let pedido = 0;
   const carregar = async () => {
-    const meu = ++pedido, filtro = { busca: busca.value.trim(), consultor: consultor?.value || "" }, chave = JSON.stringify([eu.id, filtro]);
+    const meu = ++pedido, filtro = { busca: busca.value.trim(), consultor: consultor?.value || "", produto: prod }, chave = JSON.stringify([eu.id, filtro]);
     let mostrada = null;
     if (listaCache?.chave === chave) { mostrada = listaCache.json; desenhar(listaCache.lista); }
     let falhou = false;
@@ -219,7 +229,7 @@ async function telaLista() {
         el("img", { src: "assets/icone.png", alt: "" }),
         el("h2", {}, busca.value ? "Nenhuma cotação encontrada" : "Nenhuma cotação ainda"),
         el("p", { class: "mut" }, busca.value ? "Confira o nome, a placa ou o código digitado." : "Comece enviando os PDFs das seguradoras de um cliente."),
-        busca.value ? null : el("a", { class: "botao primario", href: "#/nova" }, "Nova cotação")));
+        busca.value ? null : el("a", { class: "botao primario", href: novaHref }, "Nova cotação")));
       return;
     }
     const gestor = eu.papel === "gestor";
@@ -242,18 +252,20 @@ async function telaLista() {
   consultor?.addEventListener("change", carregar);
   const filtros = el("form", { class: "filtros", role: "search", onsubmit: (e) => { e.preventDefault(); carregar(); } },
     busca, el("button", { type: "submit", class: "primario", id: "buscar" }, "Buscar"), consultor);
-  trocar(pagina(
+  const nomeP = P.nome.toLowerCase();
+  trocar(pagina(abasProdutos(prod),
     el("div", { class: "topo" },
-      el("div", {}, el("h1", {}, "Cotações"), el("p", { class: "sub" }, eu.papel === "gestor" ? "Todas as cotações da equipe." : "Suas cotações emitidas.")),
-      el("a", { class: "botao primario", href: "#/nova" }, "Nova cotação")),
+      el("div", { class: "ct-titulo" }, el("span", { class: "ct-ico" }, icone(prod, 28)),
+        el("div", {}, el("h1", {}, P.titulo), el("p", { class: "sub" }, eu.papel === "gestor" ? `Cotações de ${nomeP} da equipe.` : `Suas cotações de ${nomeP}.`))),
+      el("a", { class: "botao primario", href: novaHref }, "Nova cotação")),
     filtros, corpo));
   await carregar();
 }
 
 // ---------- Cotação: estado ----------
-async function telaCotacao(id) {
-  if (E && (id ? E.id === id : !E.id)) return desenharEtapa(); // volta para a mesma cotação aberta
-  E = { id, codigo: "", versoes: [], dados: novaCotacao(), textos: new Map(), arquivos: [], etapa: 1, ack: false, sujo: false, dono: null, modo: "seguradoras", doc: null, paginasFora: new Set() };
+async function telaCotacao(id, prod = "auto") {
+  if (E && (id ? E.id === id : !E.id && (E.dados.produto || "auto") === prod)) return desenharEtapa(); // volta para a mesma cotação aberta
+  E = { id, codigo: "", versoes: [], dados: novaCotacao(prod), textos: new Map(), arquivos: [], etapa: 1, ack: false, sujo: false, dono: null, modo: "seguradoras", doc: null, paginasFora: new Set() };
   if (id) {
     try {
       const r = await api.abrirCotacao(id);
@@ -270,7 +282,7 @@ async function telaCotacao(id) {
 
 function cabecalhoCotacao() {
   const c = E.dados.comum;
-  const titulo = E.id ? (c.segurado || "Cotação") : "Nova cotação";
+  const titulo = E.id ? (c.segurado || "Cotação") : E.dados.produto === "empresarial" ? "Nova cotação · Empresarial" : "Nova cotação";
   const etapas = [["Arquivos", 1], ["Conferência", 2], ["Documento", 3]];
   return el("div", { class: "topo" },
     el("div", { style: "display:flex;flex-direction:column;gap:12px" },
@@ -309,7 +321,7 @@ function etapaArquivos() {
   const prontos = E.arquivos.filter((a) => a.estado === "pronto" || a.estado === "salvo").length;
   const ocupados = E.arquivos.some((a) => ["fila", "lendo", "ocr", "extraindo", "colar", "parcial"].includes(a.estado));
   trocar(pagina(cabecalhoCotacao(),
-    el("div", { class: "linha", style: "justify-content:space-between" }, modo,
+    el("div", { class: "linha", style: "justify-content:space-between" }, E.dados.produto === "empresarial" ? el("span") : modo,
       el("p", { class: "mut", style: "font-size:13px;max-width:62ch" }, "A leitura acontece no seu navegador. Se a seguradora ainda não tiver leitor automático, o sistema prepara o texto, com CPF, e-mail, telefone e nascimento ocultos, para você ler no Claude.")),
     soltar,
     E.arquivos.length ? el("div", { class: "arquivos", id: "listaArquivos" }, ...E.arquivos.map(linhaArquivo)) : null,
@@ -339,7 +351,7 @@ function painelColar(a) {
   const erro = el("p", { class: "msg", role: "alert", style: "color:var(--bad);font-size:13px" });
   const resposta = el("textarea", { id: "colar_" + a.id, rows: 4, placeholder: "Cole aqui a resposta do Claude", oninput: (e) => { a.colado = e.target.value; } }, a.colado || "");
   const copiar = el("button", { type: "button", class: "primario", onclick: async () => {
-    try { await navigator.clipboard.writeText(montarPrompt(a.textoMascarado)); copiar.textContent = "Pedido copiado"; }
+    try { await navigator.clipboard.writeText(montarPrompt(a.textoMascarado, E.dados.produto)); copiar.textContent = "Pedido copiado"; }
     catch { toast("Não foi possível copiar automaticamente. Use o texto em “Ver o pedido”.", true); }
   } }, "Copiar pedido de leitura");
   return el("div", { class: "colar" },
@@ -355,11 +367,11 @@ function painelColar(a) {
     resposta, erro,
     el("div", { class: "linha" },
       el("button", { type: "button", class: "primario", onclick: () => {
-        try { concluirLeitura(a, lerResposta(resposta.value), "lido no Claude"); etapaArquivos(); }
+        try { concluirLeitura(a, lerResposta(resposta.value, E.dados.produto), "lido no Claude"); etapaArquivos(); }
         catch (x) { erro.textContent = x.message; }
       } }, "Usar resposta"),
       el("details", {}, el("summary", { class: "mut", style: "cursor:pointer;font-size:13px" }, "Ver o pedido"),
-        el("pre", { style: "white-space:pre-wrap;max-height:200px;overflow:auto;font-size:12px" }, montarPrompt(a.textoMascarado)))));
+        el("pre", { style: "white-space:pre-wrap;max-height:200px;overflow:auto;font-size:12px" }, montarPrompt(a.textoMascarado, E.dados.produto)))));
 }
 
 /** Registro da saúde dos leitores: só seguradora, leitor e nomes de campos; nenhum dado do cliente. */
@@ -425,12 +437,13 @@ async function lerArquivo(a) {
     }
     const m = mask(doc.texto); a.ocultos = resumoOcultos(m.n); a.textoMascarado = m.text;
     // 1º: leitor automático da seguradora (no navegador, sem custo). 2º: reserva configurada.
-    const auto = lerPorRegras(doc);
+    const emp = E.dados.produto === "empresarial";
+    const auto = emp ? lerEmpresarialPorRegras(doc) : lerPorRegras(doc);
     registrarLeitura(auto);
     if (E !== meu || !E.arquivos.includes(a)) return;
     const temDados = !!auto?.dados?.seguradoras?.length;
     if (temDados && !auto.parcial) concluirLeitura(a, auto.dados, a.ocr ? "leitura da imagem (OCR)" : "leitura automática");
-    else if (CONFIG.LEITURA_RESERVA === "api") {
+    else if (CONFIG.LEITURA_RESERVA === "api" && !emp) { // a função de IA lê só seguro auto
       a.estado = "extraindo"; atualizar();
       const r = await api.extrair(m.text, a.nome);
       if (r.dados.tipo_documento === "OUTRO" || !r.dados.seguradoras?.length) throw new Error(r.dados.alertas?.[0] || "Não parece uma cotação de seguro auto.");
@@ -462,7 +475,7 @@ function etapaConferencia() {
         el("section", { class: "painel" },
           el("div", { class: "painel-cab" }, el("h2", {}, "Recomendação"), el("span", { class: "mut", style: "font-size:13px" }, "Registro interno: não aparece no documento do cliente.")),
           el("div", { class: "campo" }, el("label", { for: "nota" }, "Por que recomendamos (só no sistema)"),
-            el("textarea", { id: "nota", rows: 3, maxlength: 400, "data-bind": "nota", placeholder: "Ex.: melhor equilíbrio entre preço e coberturas, com carro reserva de 15 dias e assistência sem limite de km." }, d.nota || ""))),
+            el("textarea", { id: "nota", rows: 3, maxlength: 400, "data-bind": "nota", placeholder: d.produto === "empresarial" ? "Ex.: melhor equilíbrio entre preço e coberturas, com franquia menor em danos elétricos e assistência completa." : "Ex.: melhor equilíbrio entre preço e coberturas, com carro reserva de 15 dias e assistência sem limite de km." }, d.nota || ""))),
         avisos.length ? el("section", { class: "painel" }, el("h2", {}, "Atenção na comparação"), el("ul", { class: "avisos" }, ...avisos.map((a) => el("li", {}, a)))) : null,
         textosEnviados()),
       el("aside", { class: "lateral" },
@@ -494,15 +507,33 @@ function painelCliente(d) {
       el("label", {}, el("input", { type: "radio", name: "tipo", value: v, checked: d.comum.tipo === v, "data-bind": "comum.tipo" }), t))),
     el("div", { class: "msg" }));
   return el("section", { class: "painel" },
-    el("div", { class: "painel-cab" }, el("h2", {}, "Cliente e veículo"), el("span", { class: "mut", style: "font-size:13px" }, `${d.fontes.length} PDF${d.fontes.length > 1 ? "s" : ""} lido${d.fontes.length > 1 ? "s" : ""}`)),
-    el("div", { class: "grade" }, ...CAMPOS_COMUNS.map(([k, r]) => campoComum(k, r)), tipo));
+    el("div", { class: "painel-cab" }, el("h2", {}, d.produto === "empresarial" ? "Empresa e local segurado" : "Cliente e veículo"), el("span", { class: "mut", style: "font-size:13px" }, `${d.fontes.length} PDF${d.fontes.length > 1 ? "s" : ""} lido${d.fontes.length > 1 ? "s" : ""}`)),
+    el("div", { class: "grade" }, ...perfilProduto(d).campos.map(([k, r]) => campoComum(k, r)), tipo));
 }
 
 function painelMesa(d) {
   const segs = d.seguradoras;
   const cmp = compararCoberturas(d);
   const iguais = new Set(cmp.iguais.map((i) => i.k));
-  const linhas = [["premio_total", "Preço total"], ...COBERTURAS];
+  const emp = d.produto === "empresarial";
+  const linhas = emp ? COBERTURAS_EMPRESARIAL.map(([k, r]) => (k === "premio_total" ? [k, "Preço total"] : [k, r])) : [["premio_total", "Preço total"], ...COBERTURAS];
+  // Empresarial: limite e, embaixo, a franquia de cada cobertura
+  const celEmp = (s, k) => {
+    const o = opcaoAtual(s);
+    return el("td", { "data-onde": s.id, "data-campo": k, class: s.id === d.recomendada ? "rec" : "" },
+      el("input", { "data-bind": `seg:${s.id}:${k}`, value: o[k] ?? "", "aria-label": `${s.nome}: limite de ${k.replace(/_/g, " ")}` }),
+      el("input", { class: "franq", "data-bind": `seg:${s.id}:f_${k}`, value: o["f_" + k] ?? "", placeholder: "Franquia", "aria-label": `${s.nome}: franquia de ${k.replace(/_/g, " ")}` }),
+      el("div", { class: "msg" }));
+  };
+  const assistencias = (s) => {
+    const o = opcaoAtual(s);
+    return el("td", { "data-onde": s.id, "data-campo": "assistencia", class: s.id === d.recomendada ? "rec" : "" },
+      el("input", { "data-bind": `seg:${s.id}:assistencia`, value: o.assistencia ?? "", placeholder: "Plano de assistência", "aria-label": `${s.nome}: plano de assistência` }),
+      el("div", { class: "serv" }, ...SERVICOS_EMPRESARIAL.map(([k, r]) => el("label", {},
+        el("input", { type: "checkbox", checked: o[k] === true, "data-bind": `serv:${s.id}:${k}` }), r,
+        el("small", {}, o[k] === true ? "" : o[k] === false ? "não incluso" : "não mencionado")))),
+      el("div", { class: "msg" }));
+  };
   const cel = (s, k) => {
     const o = opcaoAtual(s);
     return el("td", { "data-onde": s.id, "data-campo": k, class: s.id === d.recomendada ? "rec" : "" },
@@ -539,10 +570,13 @@ function painelMesa(d) {
           el("label", {}, el("input", { type: "checkbox", checked: s.incluir, "data-bind": `incluir:${s.id}` }), "No documento"),
           el("label", {}, el("input", { type: "radio", name: "rec", checked: d.recomendada === s.id, "data-bind": `rec:${s.id}` }), "Recomendar")))))),
       el("tbody", {},
-        ...linhas.map(([k, r]) => el("tr", { class: k === "premio_total" ? "preco" : "" },
+        ...linhas.map(([k, r]) => k === "grupo" ? el("tr", { class: "grupo" }, el("th", { class: "rot", scope: "colgroup", colspan: segs.length + 1 }, r))
+          : el("tr", { class: k === "premio_total" ? "preco" : "" },
           el("th", { class: "rot", scope: "row" }, r, iguais.has(k) ? el("span", { class: "igual" }, "igual em todas") : null),
-          ...segs.map((s) => cel(s, k)))),
-        el("tr", {}, el("th", { class: "rot", scope: "row" }, "Serviços", iguais.has("servicos") ? el("span", { class: "igual" }, "igual em todas") : null), ...segs.map(servicos)),
+          ...segs.map((s) => (emp && k !== "premio_total" ? celEmp(s, k) : cel(s, k))))),
+        emp ? el("tr", {}, el("th", { class: "rot", scope: "row" }, "Outras coberturas do PDF"), ...segs.map((s) => cel(s, "outras_coberturas"))) : null,
+        emp ? el("tr", { class: "grupo" }, el("th", { class: "rot", scope: "colgroup", colspan: segs.length + 1 }, "Assistências e serviços")) : null,
+        emp ? el("tr", {}, el("th", { class: "rot", scope: "row" }, "Assistência 24 horas"), ...segs.map(assistencias)) : el("tr", {}, el("th", { class: "rot", scope: "row" }, "Serviços", iguais.has("servicos") ? el("span", { class: "igual" }, "igual em todas") : null), ...segs.map(servicos)),
         el("tr", {}, el("th", { class: "rot", scope: "row" }, "Formas de pagamento"), ...segs.map(planos))))));
 }
 
@@ -754,7 +788,7 @@ async function salvarEBaixar() {
     const d = cot.dados, res = resumo(d);
     let p = passo("Registrando a cotação");
     if (!cot.id) {
-      const c = await api.criarCotacao({ fonte: d.fonte, cliente: res.cliente, placa: res.placa, veiculo: res.veiculo });
+      const c = await api.criarCotacao({ fonte: d.fonte, cliente: res.cliente, placa: res.placa, veiculo: res.veiculo, ...(d.produto === "empresarial" ? { produto: "empresarial" } : {}) });
       cot.id = c.id; cot.codigo = c.codigo;
       if (E === cot) { hashAtual = "#/cotacao/" + c.id; history.replaceState(null, "", hashAtual); }
     }

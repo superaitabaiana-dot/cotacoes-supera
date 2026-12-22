@@ -1,7 +1,8 @@
 // Pedido de leitura para colar no claude.ai (reserva para seguradoras sem leitor automático).
 // Mesmas regras de supabase/functions/extrair/contrato.ts; ao mudar uma, mude a outra.
-import { extracao, opcao } from "./leitores/base.js?v=1.13.10";
-import { fmtDate } from "./util.js?v=1.13.10";
+import { extracao, opcao } from "./leitores/base.js?v=1.14";
+import { ASSISTENCIAS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, extracaoEmpresarial, opcaoEmpresarial } from "./empresarial.js?v=1.14";
+import { fmtDate } from "./util.js?v=1.14";
 
 const MODELO = JSON.stringify({
   ...extracao(), tipo_documento: "SEGURADORA|MULTICALCULO|OUTRO", tipo: "NOVO|RENOVACAO|", cobertura_menor_25: "SIM|NÃO|",
@@ -27,21 +28,40 @@ Extraia os campos com FIDELIDADE ABSOLUTA ao documento. É melhor deixar um camp
 
 Responda SOMENTE com um JSON neste formato, sem texto antes ou depois:`;
 
-export function montarPrompt(textoMascarado) {
+// Seguro Empresarial (1.14): mesmas regras de fidelidade, com as coberturas e assistências comparadas.
+const MODELO_EMP = JSON.stringify({ ...extracaoEmpresarial(), tipo: "NOVO|RENOVACAO|", produto: undefined,
+  seguradoras: [{ seguradora: "", numero_cotacao: "", opcoes: [{ ...opcaoEmpresarial(), pagamentos: [{ forma: "", parcelas: 1, valor_parcela: "", valor_entrada: "", total: "", juros: false }] }] }] });
+const REGRAS_EMP = `Você é o assistente de backoffice da Supera Seguros, uma corretora brasileira. Abaixo está o TEXTO extraído de um PDF de cotação de SEGURO EMPRESARIAL de uma seguradora.
+
+Extraia os campos com FIDELIDADE ABSOLUTA ao documento. É melhor deixar um campo vazio do que adivinhar.
+- Nunca invente, estime ou calcule valores. Todo valor em R$ precisa aparecer no texto. Campo ausente: "" (ou null nos serviços).
+- Valores no formato "R$ 1.234,56". Datas em dd/mm/aaaa.
+- Empresa: "segurado" (razão social), "cnpj", "atividade", "endereco" (rua, número - bairro - cidade/UF), "construcao", "valor_risco" (valor em risco de danos materiais), "lucros_cessantes" (valor em risco de lucros cessantes, com o período indenitário entre parênteses, se houver).
+- Coberturas: para cada uma, o limite máximo de indenização em "<chave>" e a franquia em "f_<chave>", em poucas palavras ("10%, mín. R$ 1.000,00", "Sem franquia", "5 dias"). Cobertura não contratada: "NÃO CONTRATADO". Chaves: ${COBERTURAS_EMPRESARIAL.filter(([k]) => CHAVES_COBERTURA.includes(k)).map(([k, r]) => `${k} (${r})`).join("; ")}.
+- "outras_coberturas": coberturas do PDF que não cabem nas chaves acima, separadas por "; ".
+- "assistencia": nome do plano de assistência 24 horas. Serviços: ${ASSISTENCIAS_EMPRESARIAL.filter(([k]) => k.startsWith("s_")).map(([k, r]) => `${k} (${r})`).join("; ")}: true se o PDF lista o serviço, null se não menciona.
+- "premio_total": prêmio total com IOF. "pagamentos": para cada forma de pagamento, até 3 linhas: à vista, maior parcelamento sem juros e maior parcelamento com juros.
+- "tipo": "NOVO" ou "RENOVACAO". "validade_cotacao": data; se só houver prazo em dias, deixe "" e preencha "validade_dias".
+- "alertas": até 5 pontos que o consultor deve conferir.
+
+Responda SOMENTE com um JSON neste formato, sem texto antes ou depois:`;
+
+export function montarPrompt(textoMascarado, produto = "auto") {
+  if (produto === "empresarial") return `${REGRAS_EMP}\n${MODELO_EMP}\n\nData de hoje: ${fmtDate(new Date())}.\n\nTEXTO DA COTAÇÃO:\n"""\n${textoMascarado}\n"""`;
   return `${REGRAS}\n${MODELO}\n\nData de hoje: ${fmtDate(new Date())}.\n\nTEXTO DA COTAÇÃO:\n"""\n${textoMascarado}\n"""`;
 }
 
 /** Lê a resposta colada do Claude e completa os campos que faltarem com vazio. */
-export function lerResposta(texto) {
+export function lerResposta(texto, produto = "auto") {
   const t = String(texto || "");
   const ini = t.indexOf("{"), fim = t.lastIndexOf("}");
   if (ini < 0 || fim <= ini) throw new Error("Não encontrei o JSON na resposta. Copie a resposta inteira do Claude.");
   let d;
   try { d = JSON.parse(t.slice(ini, fim + 1)); } catch { throw new Error("A resposta veio incompleta ou com texto misturado. Peça ao Claude para responder só com o JSON e cole de novo."); }
   if (!Array.isArray(d.seguradoras) || !d.seguradoras.length) throw new Error("A resposta não trouxe nenhuma seguradora.");
-  const out = extracao(d);
+  const emp = produto === "empresarial", out = emp ? extracaoEmpresarial(d) : extracao(d), op = emp ? opcaoEmpresarial : opcao;
   out.seguradoras = d.seguradoras.map((s) => ({ seguradora: s.seguradora || "Seguradora", numero_cotacao: s.numero_cotacao || "",
-    opcoes: (s.opcoes?.length ? s.opcoes : [{}]).map((o) => opcao({ ...o, pagamentos: Array.isArray(o.pagamentos) ? o.pagamentos : [] })) }));
+    opcoes: (s.opcoes?.length ? s.opcoes : [{}]).map((o) => op({ ...o, pagamentos: Array.isArray(o.pagamentos) ? o.pagamentos : [] })) }));
   out.alertas = ["Lido pelo Claude a partir do texto colado.", ...(Array.isArray(d.alertas) ? d.alertas : [])];
   return out;
 }

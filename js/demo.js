@@ -1,6 +1,6 @@
 // Modo demonstração (?demo=1): tudo fica no navegador, a IA é simulada e todos os dados são fictícios.
-import { ErroApi } from "./api.js?v=1.13.10";
-import { addDays, fmtDate, hoje, uid } from "./util.js?v=1.13.10";
+import { ErroApi } from "./api.js?v=1.14";
+import { addDays, fmtDate, hoje, uid } from "./util.js?v=1.14";
 
 const CHAVE = "supera_demo_v1";
 export const USUARIOS_DEMO = [
@@ -79,9 +79,9 @@ export function criarApiDemo() {
       return { dados: extracaoDemo(multi ? chaves : chaves.slice(0, 1), multi), modelo: "demonstração", uso: { tokens_entrada: 9000, tokens_saida: 2500 } };
     },
 
-    async listarCotacoes({ busca = "", consultor = "" } = {}) {
+    async listarCotacoes({ busca = "", consultor = "", produto = "" } = {}) {
       const b = busca.toLowerCase();
-      return db.cotacoes.filter(visivel).filter((c) => !consultor || c.consultor_id === consultor)
+      return db.cotacoes.filter(visivel).filter((c) => !consultor || c.consultor_id === consultor).filter((c) => !produto || (c.produto || "auto") === produto)
         .filter((c) => !b || [c.cliente, c.codigo].some((v) => String(v).toLowerCase().includes(b)) || String(c.placa).toLowerCase().includes(b.replace(/[^a-z0-9]/g, "")))
         .map((c) => {
           const v = db.versoes.find((x) => x.cotacao_id === c.id && x.numero === c.versao_atual);
@@ -145,7 +145,7 @@ export function criarApiDemo() {
 
     // ---------- Metas: planilha fictícia (js/metas/demo-dados.js), filtrada como as regras de acesso do Supabase ----------
     async metasDados() {
-      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.13.10");
+      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.14");
       const d = gerarMetasDemo(new Date());
       const lig = db.metasLigacoes || {};
       d.colaboradores = d.colaboradores.map((c) => ({ ...c, perfil_id: Object.prototype.hasOwnProperty.call(lig, c.nome_planilha) ? lig[c.nome_planilha] : c.perfil_id }));
@@ -158,7 +158,7 @@ export function criarApiDemo() {
     async metasPerfis() { return db.usuarios.map(semSenha); },
     async metasLigar(nome_planilha, perfil_id) {
       const lig = (db.metasLigacoes ||= {});
-      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.13.10");
+      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.14");
       for (const c of gerarMetasDemo(new Date()).colaboradores) {
         const atual = Object.prototype.hasOwnProperty.call(lig, c.nome_planilha) ? lig[c.nome_planilha] : c.perfil_id;
         if (perfil_id && atual === perfil_id) lig[c.nome_planilha] = null;

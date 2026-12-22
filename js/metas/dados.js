@@ -6,8 +6,8 @@
 //   os dados são lidos de novo e o evento "metas-atualizadas" avisa a tela aberta para se redesenhar;
 // - o modelo de cálculo é montado uma vez por versão dos dados (e por dia e regras), não a cada troca de tela;
 // - um pedido em andamento é reaproveitado (a carga antecipada depois do login e a tela não buscam duas vezes).
-import { montarModelo } from "./calculo.js?v=1.13.10";
-import { regrasComAjustes } from "./regras.js?v=1.13.10";
+import { montarModelo } from "./calculo.js?v=1.14";
+import { regrasComAjustes } from "./regras.js?v=1.14";
 
 const INTERVALO_CONFERENCIA = 20000;
 let cache = null;       // { usuario, sinc, dados, perfis, modelo, chaveModelo, conferidoEm }

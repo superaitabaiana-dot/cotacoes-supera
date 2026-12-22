@@ -1,6 +1,6 @@
 // Peças comuns às telas de metas: formatos, seletor de período, medidor (reloginho), gráfico do ano, visão geral recolhível.
-import { el } from "../util.js?v=1.13.10";
-import { anoDe, nomeMes, rotTrimestre, trimestreDe, mesesDoTrimestre, MES_ABREV, diasUteis, diasUteisPassados } from "./calculo.js?v=1.13.10";
+import { el } from "../util.js?v=1.14";
+import { anoDe, nomeMes, rotTrimestre, trimestreDe, mesesDoTrimestre, MES_ABREV, diasUteis, diasUteisPassados } from "./calculo.js?v=1.14";
 
 export const brl0 = (v) => (v < -0.5 ? "−" : "") + "R$ " + Math.round(Math.abs(v || 0)).toLocaleString("pt-BR");
 export const brl2 = (v) => (v < -0.005 ? "−" : "") + "R$ " + Math.abs(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

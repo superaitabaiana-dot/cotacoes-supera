@@ -1,5 +1,6 @@
 // Junta as leituras de vários PDFs (uma por seguradora, ou um multicálculo) numa única cotação para conferência.
-import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.13.10";
+import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.14";
+import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, CONSISTENCIA_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.14";
 
 /** Campos do cliente, veículo e vigência, comuns a todas as seguradoras. */
 export const CAMPOS_COMUNS = [
@@ -21,8 +22,16 @@ export const COBERTURAS = [
 ];
 export const SERVICOS = [["logo_marca", "Logomarca"], ["pequenos_reparos", "Pequenos reparos"], ["para_choque", "Reparo em para-choque"], ["roda_pneu", "Roda e pneu"]];
 
-export function novaCotacao() {
-  return { fonte: "seguradoras", comum: { tipo: "" }, seguradoras: [], fontes: [], recomendada: null, nota: "", validade_calculada: false };
+/** Campos, coberturas e serviços de cada produto (1.14: Auto e Empresarial). */
+export function perfilProduto(dados) {
+  if (dados?.produto === "empresarial") return {
+    campos: CAMPOS_EMPRESARIAL, consistencia: CONSISTENCIA_EMPRESARIAL, servicos: SERVICOS_EMPRESARIAL,
+    coberturas: COBERTURAS_EMPRESARIAL.filter(([k]) => k !== "grupo" && k !== "premio_total"), chaves: CHAVES_COBERTURA };
+  return { campos: CAMPOS_COMUNS, consistencia: CAMPOS_CONSISTENCIA, servicos: SERVICOS, coberturas: COBERTURAS, chaves: COBERTURAS.map(([k]) => k) };
+}
+
+export function novaCotacao(produto = "auto") {
+  return { produto, fonte: "seguradoras", comum: { tipo: "" }, seguradoras: [], fontes: [], recomendada: null, nota: "", validade_calculada: false };
 }
 
 /**
@@ -38,7 +47,7 @@ export function opcaoCompleta(opcoes = []) {
 export function incorporar(dados, fonte) {
   const x = fonte.extracao || {};
   const valores = {};
-  for (const [k] of CAMPOS_COMUNS) valores[k] = x[k] ?? "";
+  for (const [k] of perfilProduto(dados).campos) valores[k] = x[k] ?? "";
   valores.tipo = x.tipo ?? "";
   valores.tipo_veiculo = x.tipo_veiculo ?? ""; // AUTO ou MOTO (leitura automática); vazio quando não informado
   if (!valores.validade_cotacao && x.validade_dias && parseDate(x.data_cotacao)) {
@@ -71,7 +80,7 @@ export function removerFonte(dados, fonteId) {
 /** Preenche os campos comuns com o primeiro valor encontrado; a validade é a mais curta entre os PDFs. */
 export function recalcularComum(dados, refazer = false) {
   const c = dados.comum;
-  for (const k of [...CAMPOS_COMUNS.map(([k]) => k), "tipo", "tipo_veiculo"]) {
+  for (const k of [...perfilProduto(dados).campos.map(([k]) => k), "tipo", "tipo_veiculo"]) {
     if (!refazer && c[k]) continue;
     if (k === "validade_cotacao") continue;
     c[k] = dados.fontes.map((f) => f.valores[k]).find((v) => v) || (refazer ? "" : c[k] || "");
@@ -104,7 +113,7 @@ function chaveComparacao(k, v) {
 export function divergencias(dados) {
   const out = {};
   if (dados.fontes.length < 2) return out;
-  for (const k of CAMPOS_CONSISTENCIA) {
+  for (const k of perfilProduto(dados).consistencia) {
     const vistos = new Map();
     for (const f of dados.fontes) {
       const v = f.valores[k]; if (!v) continue;
@@ -166,8 +175,8 @@ export function linhasPagamento(op) {
   return [...grupos].map(([f, ps]) => f + ": " + ps.sort((a, b) => (+a.parcelas || 1) - (+b.parcelas || 1)).map(textoPlano).join(" · "));
 }
 
-export function textoServicos(op) {
-  const sim = SERVICOS.filter(([k]) => op[k] === true).map(([, r]) => r);
+export function textoServicos(op, servicos = SERVICOS) {
+  const sim = servicos.filter(([k]) => op[k] === true).map(([, r]) => r);
   return sim.length ? sim.join(", ") : "Nenhum";
 }
 
@@ -175,9 +184,11 @@ export function textoServicos(op) {
 export function compararCoberturas(dados) {
   const segs = ordenadas(dados);
   const iguais = [], diferentes = [];
-  const lista = [...COBERTURAS, ["servicos", "Serviços inclusos"]];
+  const perfil = perfilProduto(dados), lista = [...perfil.coberturas, ["servicos", "Serviços inclusos"]];
   for (const [k, rotulo] of lista) {
-    const valores = segs.map((s) => (k === "servicos" ? textoServicos(opcaoAtual(s)) : opcaoAtual(s)[k] || ""));
+    // No Empresarial, limite e franquia precisam bater para a linha contar como igual
+    const valores = segs.map((s) => (k === "servicos" ? textoServicos(opcaoAtual(s), perfil.servicos)
+      : dados.produto === "empresarial" ? [opcaoAtual(s)[k] || "", opcaoAtual(s)["f_" + k] || ""].join("|") : opcaoAtual(s)[k] || ""));
     if (valores.every((v) => !v)) continue;
     const distintos = new Set(valores.map((v) => (k.startsWith("danos") || k === "app" ? String(parseBRL(v)) + norm(v).replace(/[0-9]/g, "") : norm(v))));
     if (segs.length > 1 && distintos.size === 1 && k !== "franquia") iguais.push({ k, rotulo, valor: valores[0] });
@@ -191,6 +202,10 @@ export function avisosComparacao(dados) {
   const segs = incluidas(dados);
   if (segs.length < 2) return [];
   const avisos = [];
+  if (dados.produto === "empresarial") {
+    const semPreco = segs.filter((s) => isNaN(preco(s))).map((s) => s.nome);
+    return semPreco.length ? [`Sem preço total: ${semPreco.join(", ")}.`] : [];
+  }
   const tipos = new Map(segs.map((s) => [s.nome, tipoFranquia(opcaoAtual(s).franquia)]));
   if (new Set([...tipos.values()].filter(Boolean)).size > 1)
     avisos.push("Tipos de franquia diferentes: " + [...tipos].filter(([, t]) => t).map(([n, t]) => `${n} ${t}`).join(", ") + ".");
@@ -208,7 +223,8 @@ export function resumo(dados) {
   const rec = dados.seguradoras.find((s) => s.id === dados.recomendada);
   const menor = segs.find((s) => !isNaN(preco(s)));
   return {
-    cliente: dados.comum.segurado || "", placa: dados.comum.placa || "", veiculo: dados.comum.veiculo || "",
+    cliente: dados.comum.segurado || "", placa: dados.produto === "empresarial" ? "" : dados.comum.placa || "",
+    veiculo: dados.produto === "empresarial" ? [dados.comum.atividade, dados.comum.endereco?.split(" - ").pop()].filter(Boolean).join(" · ") : dados.comum.veiculo || "",
     seguradoras: segs.map((s) => s.nome),
     menor_preco: menor ? { seguradora: menor.nome, valor: brl(preco(menor)) } : null,
     recomendada: rec ? { seguradora: rec.nome, valor: opcaoAtual(rec).premio_total || "" } : null,

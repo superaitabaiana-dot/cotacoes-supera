@@ -1,12 +1,12 @@
 // Acesso a dados. Mesma interface para o Supabase real e para o modo demonstração.
-import { CONFIG } from "./config.js?v=1.13.10";
+import { CONFIG } from "./config.js?v=1.14";
 
 export class ErroApi extends Error {
   constructor(codigo, mensagem) { super(mensagem); this.codigo = codigo; }
 }
 
 export async function criarApi() {
-  if (CONFIG.DEMO) return (await import("./demo.js?v=1.13.10")).criarApiDemo();
+  if (CONFIG.DEMO) return (await import("./demo.js?v=1.14")).criarApiDemo();
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
   return apiSupabase(createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_CHAVE));
 }
@@ -49,8 +49,9 @@ function apiSupabase(sb) {
 
     async extrair(texto, arquivo_nome) { return funcao("extrair", { texto, arquivo_nome }); },
 
-    async listarCotacoes({ busca = "", consultor = "" } = {}) {
+    async listarCotacoes({ busca = "", consultor = "", produto = "" } = {}) {
       let q = sb.from("cotacoes_lista").select("*").order("atualizado_em", { ascending: false }).limit(200);
+      if (produto) q = q.eq("produto", produto);
       if (consultor) q = q.eq("consultor_id", consultor);
       if (busca) {
         const b = busca.replace(/[%,()]/g, " ").trim(), placa = b.replace(/[^A-Za-z0-9]/g, ""); // "ABC-1D23" acha "ABC1D23"

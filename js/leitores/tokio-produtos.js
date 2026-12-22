@@ -1,7 +1,7 @@
 // Tokio Marine, formato com vários produtos lado a lado ("Escolha o produto ideal": Auto, Auto Clássico,
 // Auto Proteção Mensal, Auto Roubo). Cada produto vira uma opção. Os quadros têm uma coluna por produto; cada valor
 // vai para o produto de centro mais próximo (funciona com texto do PDF e com o OCR, que funde células vizinhas).
-import { R, abaixo, achar, carroReserva, cep, data, datas, estadoCivil, extracao, franquia, maisProximo, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, simNao, tipoSeguro, tokensComX, up, usoVeiculo } from "./base.js?v=1.13.10";
+import { R, abaixo, achar, carroReserva, cep, data, datas, estadoCivil, extracao, franquia, maisProximo, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, simNao, tipoSeguro, tokensComX, up, usoVeiculo } from "./base.js?v=1.14";
 
 const TOK = /Não contratada|Não Possui|Não Disponível|Indisponível|Sem Juros|R\$\s*[\d.]+,\d{2}(?:\s*\([^)]*\))?|[\d.]+,\d{2}%?|Ajuste\s*-\s*[\d,]+%|=\s*(?:Ilimitado|\d+\s*KM)|\d+\s*diárias[^|]*?(?=\s{2,}|$)|Completo|Completa|VIP/gi;
 
