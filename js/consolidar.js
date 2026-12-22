@@ -1,6 +1,7 @@
 // Junta as leituras de vários PDFs (uma por seguradora, ou um multicálculo) numa única cotação para conferência.
-import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.14.1";
-import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, CONSISTENCIA_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.14.1";
+import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.15";
+import { CAMPOS_RESIDENCIAL, CHAVES_RESIDENCIAL, COBERTURAS_RESIDENCIAL, CONSISTENCIA_RESIDENCIAL, SERVICOS_RESIDENCIAL } from "./residencial.js?v=1.15";
+import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, CONSISTENCIA_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.15";
 
 /** Campos do cliente, veículo e vigência, comuns a todas as seguradoras. */
 export const CAMPOS_COMUNS = [
@@ -24,6 +25,9 @@ export const SERVICOS = [["logo_marca", "Logomarca"], ["pequenos_reparos", "Pequ
 
 /** Campos, coberturas e serviços de cada produto (1.14: Auto e Empresarial). */
 export function perfilProduto(dados) {
+  if (dados?.produto === "residencial") return {
+    campos: CAMPOS_RESIDENCIAL, consistencia: CONSISTENCIA_RESIDENCIAL, servicos: SERVICOS_RESIDENCIAL,
+    coberturas: COBERTURAS_RESIDENCIAL.filter(([k]) => k !== "grupo" && k !== "premio_total"), chaves: CHAVES_RESIDENCIAL };
   if (dados?.produto === "empresarial") return {
     campos: CAMPOS_EMPRESARIAL, consistencia: CONSISTENCIA_EMPRESARIAL, servicos: SERVICOS_EMPRESARIAL,
     coberturas: COBERTURAS_EMPRESARIAL.filter(([k]) => k !== "grupo" && k !== "premio_total"), chaves: CHAVES_COBERTURA };
@@ -188,7 +192,7 @@ export function compararCoberturas(dados) {
   for (const [k, rotulo] of lista) {
     // No Empresarial, limite e franquia precisam bater para a linha contar como igual
     const valores = segs.map((s) => (k === "servicos" ? textoServicos(opcaoAtual(s), perfil.servicos)
-      : dados.produto === "empresarial" ? [opcaoAtual(s)[k] || "", opcaoAtual(s)["f_" + k] || ""].join("|") : opcaoAtual(s)[k] || ""));
+      : (dados.produto || "auto") !== "auto" ? [opcaoAtual(s)[k] || "", opcaoAtual(s)["f_" + k] || ""].join("|") : opcaoAtual(s)[k] || ""));
     if (valores.every((v) => !v)) continue;
     const auto = (dados.produto || "auto") === "auto"; // regra de "Danos materiais/corporais" e APP só do Auto
     const distintos = new Set(valores.map((v) => (auto && (k.startsWith("danos") || k === "app") ? String(parseBRL(v)) + norm(v).replace(/[0-9]/g, "") : norm(v))));
@@ -203,7 +207,7 @@ export function avisosComparacao(dados) {
   const segs = incluidas(dados);
   if (segs.length < 2) return [];
   const avisos = [];
-  if (dados.produto === "empresarial") {
+  if ((dados.produto || "auto") !== "auto") {
     const semPreco = segs.filter((s) => isNaN(preco(s))).map((s) => s.nome);
     return semPreco.length ? [`Sem preço total: ${semPreco.join(", ")}.`] : [];
   }
@@ -224,8 +228,8 @@ export function resumo(dados) {
   const rec = dados.seguradoras.find((s) => s.id === dados.recomendada);
   const menor = segs.find((s) => !isNaN(preco(s)));
   return {
-    cliente: dados.comum.segurado || "", placa: dados.produto === "empresarial" ? "" : dados.comum.placa || "",
-    veiculo: dados.produto === "empresarial" ? [dados.comum.atividade, dados.comum.endereco?.split(" - ").pop()].filter(Boolean).join(" · ") : dados.comum.veiculo || "",
+    cliente: dados.comum.segurado || "", placa: (dados.produto || "auto") !== "auto" ? "" : dados.comum.placa || "",
+    veiculo: (dados.produto || "auto") !== "auto" ? [dados.comum.atividade || dados.comum.tipo_imovel, dados.comum.endereco?.split(" - ").pop()].filter(Boolean).join(" · ") : dados.comum.veiculo || "",
     seguradoras: segs.map((s) => s.nome),
     menor_preco: menor ? { seguradora: menor.nome, valor: brl(preco(menor)) } : null,
     recomendada: rec ? { seguradora: rec.nome, valor: opcaoAtual(rec).premio_total || "" } : null,

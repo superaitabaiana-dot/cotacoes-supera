@@ -1,6 +1,6 @@
 // Modo demonstração (?demo=1): tudo fica no navegador, a IA é simulada e todos os dados são fictícios.
-import { ErroApi } from "./api.js?v=1.14.1";
-import { addDays, fmtDate, hoje, uid } from "./util.js?v=1.14.1";
+import { ErroApi } from "./api.js?v=1.15";
+import { addDays, fmtDate, hoje, uid } from "./util.js?v=1.15";
 
 const CHAVE = "supera_demo_v1";
 export const USUARIOS_DEMO = [
@@ -145,7 +145,7 @@ export function criarApiDemo() {
 
     // ---------- Metas: planilha fictícia (js/metas/demo-dados.js), filtrada como as regras de acesso do Supabase ----------
     async metasDados() {
-      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.14.1");
+      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.15");
       const d = gerarMetasDemo(new Date());
       const lig = db.metasLigacoes || {};
       d.colaboradores = d.colaboradores.map((c) => ({ ...c, perfil_id: Object.prototype.hasOwnProperty.call(lig, c.nome_planilha) ? lig[c.nome_planilha] : c.perfil_id }));
@@ -158,7 +158,7 @@ export function criarApiDemo() {
     async metasPerfis() { return db.usuarios.map(semSenha); },
     async metasLigar(nome_planilha, perfil_id) {
       const lig = (db.metasLigacoes ||= {});
-      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.14.1");
+      const { gerarMetasDemo } = await import("./metas/demo-dados.js?v=1.15");
       for (const c of gerarMetasDemo(new Date()).colaboradores) {
         const atual = Object.prototype.hasOwnProperty.call(lig, c.nome_planilha) ? lig[c.nome_planilha] : c.perfil_id;
         if (perfil_id && atual === perfil_id) lig[c.nome_planilha] = null;

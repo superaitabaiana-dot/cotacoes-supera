@@ -1,7 +1,7 @@
 // Allianz Auto: "DETALHES DAS OFERTAS" com várias ofertas (Roubo e Furto, Básico, Ampliado, Completo, Master, Exclusivo),
 // em blocos de 3 colunas "Limite Máximo de Indenização | Preço por Cobertura", e parcelamento numa tabela por forma
 // de pagamento com uma coluna por oferta.
-import { R, achar, carroReserva, cep, data, dataExtenso, estadoCivil, extracao, franquia, guincho, maisProximo, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, servico, simNao, tipoSeguro, tokensComX, up, usoVeiculo } from "./base.js?v=1.14.1";
+import { R, achar, carroReserva, cep, data, dataExtenso, estadoCivil, extracao, franquia, guincho, maisProximo, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, servico, simNao, tipoSeguro, tokensComX, up, usoVeiculo } from "./base.js?v=1.15";
 
 const TOK = /Não Contratado|Km Livre|\d+% FIPE|Plano \d+|[\d.]+,\d{2}|(?<=\s|^)-(?=\s|$)/gi;
 const nomeOferta = (s) => String(s || "").replace(/\s*\*+\s*$/, "").trim();

@@ -1,8 +1,9 @@
 // Regras de conferência. Dois estados: "ausente" (amarelo) e "divergente" (vermelho).
 // Princípio: a IA extrai, o consultor confere. Todo valor em R$ precisa existir no texto do PDF de origem.
-import { CAMPOS_COMUNS, divergencias, incluidas, opcaoAtual } from "./consolidar.js?v=1.14.1";
-import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.14.1";
-import { hoje, moneyDigits, parseBRL, parseDate } from "./util.js?v=1.14.1";
+import { CAMPOS_COMUNS, divergencias, incluidas, opcaoAtual } from "./consolidar.js?v=1.15";
+import { CAMPOS_RESIDENCIAL, CHAVES_RESIDENCIAL, COBERTURAS_RESIDENCIAL, SERVICOS_RESIDENCIAL } from "./residencial.js?v=1.15";
+import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.15";
+import { hoje, moneyDigits, parseBRL, parseDate } from "./util.js?v=1.15";
 
 const ROTULO = { ...Object.fromEntries(CAMPOS_COMUNS), tipo: "Tipo de seguro", tipo_veiculo: "Tipo de veículo (auto ou moto)" };
 const OBRIGATORIOS = ["segurado", "veiculo", "vigencia_inicio", "vigencia_fim", "data_cotacao", "validade_cotacao"];
@@ -12,13 +13,23 @@ const OBRIG_SEG = [["fipe", "FIPE"], ["franquia", "Franquia"], ["danos_materiais
 const DESEJ_SEG = [["danos_morais", "Danos morais a terceiros"], ["app", "APP"], ["guincho", "Assistência"], ["carro_reserva", "Carro reserva"], ["vidros", "Vidros"]];
 const MONETARIOS = ["franquia", "danos_materiais", "danos_corporais", "danos_morais", "app", "premio_total"];
 // Seguro Empresarial: dados da empresa e coberturas próprias (o resto das regras vale igual)
-const EMP = {
+const EMP_REG = {
   rotulo: { ...Object.fromEntries(CAMPOS_EMPRESARIAL), tipo: "Tipo de seguro" },
   obrigatorios: ["segurado", "vigencia_inicio", "vigencia_fim", "data_cotacao", "validade_cotacao"],
   desejaveis: ["cnpj", "atividade", "endereco", "valor_risco"],
   obrigSeg: [["premio_total", "Preço total"], ["incendio", "Incêndio, raio e explosão"]],
   monetarios: ["premio_total", ...CHAVES_COBERTURA],
   nomes: Object.fromEntries(COBERTURAS_EMPRESARIAL),
+};
+// Seguro Residencial: dados do imóvel e coberturas próprias
+const RES_REG = {
+  rotulo: { ...Object.fromEntries(CAMPOS_RESIDENCIAL), tipo: "Tipo de seguro" },
+  obrigatorios: ["segurado", "vigencia_inicio", "vigencia_fim", "data_cotacao", "validade_cotacao"],
+  desejaveis: ["endereco", "tipo_imovel"],
+  obrigSeg: [["premio_total", "Preço total"], ["incendio", "Incêndio, raio e explosão"]],
+  monetarios: ["premio_total", ...CHAVES_RESIDENCIAL],
+  nomes: Object.fromEntries(COBERTURAS_RESIDENCIAL),
+  servicos: SERVICOS_RESIDENCIAL,
 };
 const MARCADOR = /\[(CPF|CNPJ|EMAIL|TELEFONE|DATA DE NASCIMENTO)\]/;
 
@@ -38,7 +49,7 @@ export function noTexto(valor, texto) {
 export function validar(dados, textos = new Map()) {
   const out = [];
   const add = (onde, campo, tipo, msg) => { if (!out.some((p) => p.onde === onde && p.campo === campo)) out.push({ onde, campo, tipo, msg }); };
-  const c = dados.comum, emp = dados.produto === "empresarial";
+  const c = dados.comum, emp = (dados.produto || "auto") !== "auto", EMP = dados.produto === "residencial" ? RES_REG : EMP_REG;
   const ROT = emp ? EMP.rotulo : ROTULO;
 
   for (const k of emp ? EMP.obrigatorios : OBRIGATORIOS) if (!c[k]) add("comum", k, "ausente", `${ROT[k]}: não encontrado. Preencha ou confira o PDF.`);
@@ -83,7 +94,7 @@ export function validar(dados, textos = new Map()) {
       if (p.valor_parcela && !noTexto(p.valor_parcela, texto)) add(s.id, "pagamentos", "divergente", `${s.nome}: parcela ${p.valor_parcela} não localizada no PDF.`);
     }
     if (emp) {
-      if (!o.assistencia && SERVICOS_EMPRESARIAL.every(([k]) => o[k] == null)) add(s.id, "assistencia", "ausente", `${s.nome}: assistência não mencionada no PDF. Confira.`);
+      if (!o.assistencia && (EMP.servicos || SERVICOS_EMPRESARIAL).every(([k]) => o[k] == null)) add(s.id, "assistencia", "ausente", `${s.nome}: assistência não mencionada no PDF. Confira.`);
     } else {
     const nd = [["logo_marca", "logomarca"], ["pequenos_reparos", "pequenos reparos"], ["para_choque", "reparo em para-choque"], ["roda_pneu", "roda e pneu"]].filter(([k]) => o[k] == null).map(([, r]) => r);
     if (nd.length) add(s.id, "servicos", "ausente", `${s.nome}: ${nd.join(", ")} não mencionado no PDF. Confira.`);

@@ -1,8 +1,9 @@
 // Pedido de leitura para colar no claude.ai (reserva para seguradoras sem leitor automático).
 // Mesmas regras de supabase/functions/extrair/contrato.ts; ao mudar uma, mude a outra.
-import { extracao, opcao } from "./leitores/base.js?v=1.14.1";
-import { ASSISTENCIAS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, extracaoEmpresarial, opcaoEmpresarial } from "./empresarial.js?v=1.14.1";
-import { fmtDate } from "./util.js?v=1.14.1";
+import { extracao, opcao } from "./leitores/base.js?v=1.15";
+import { ASSISTENCIAS_RESIDENCIAL, CHAVES_RESIDENCIAL, COBERTURAS_RESIDENCIAL, extracaoResidencial, opcaoResidencial } from "./residencial.js?v=1.15";
+import { ASSISTENCIAS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, extracaoEmpresarial, opcaoEmpresarial } from "./empresarial.js?v=1.15";
+import { fmtDate } from "./util.js?v=1.15";
 
 const MODELO = JSON.stringify({
   ...extracao(), tipo_documento: "SEGURADORA|MULTICALCULO|OUTRO", tipo: "NOVO|RENOVACAO|", cobertura_menor_25: "SIM|NÃO|",
@@ -46,7 +47,27 @@ Extraia os campos com FIDELIDADE ABSOLUTA ao documento. É melhor deixar um camp
 
 Responda SOMENTE com um JSON neste formato, sem texto antes ou depois:`;
 
+// Seguro Residencial (1.15): mesmo formato do Empresarial, com os dados do imóvel e várias opções por seguradora.
+const MODELO_RES = JSON.stringify({ ...extracaoResidencial(), tipo: "NOVO|RENOVACAO|", produto: undefined,
+  seguradoras: [{ seguradora: "", numero_cotacao: "", opcoes: [{ ...opcaoResidencial(), pagamentos: [{ forma: "", parcelas: 1, valor_parcela: "", valor_entrada: "", total: "", juros: false }] }] }] });
+const REGRAS_RES = `Você é o assistente de backoffice da Supera Seguros, uma corretora brasileira. Abaixo está o TEXTO extraído de um PDF de cotação de SEGURO RESIDENCIAL de uma seguradora.
+
+Extraia os campos com FIDELIDADE ABSOLUTA ao documento. É melhor deixar um campo vazio do que adivinhar.
+- Nunca invente, estime ou calcule valores. Todo valor em R$ precisa aparecer no texto. Campo ausente: "" (ou null nos serviços).
+- Valores no formato "R$ 1.234,56". Datas em dd/mm/aaaa.
+- Imóvel: "segurado" (nome), "endereco" (rua, número - bairro - cidade/UF), "tipo_imovel" (Casa, Apartamento...), "uso" (Habitual ou Veraneio), "construcao", "valor_risco" (valor em risco declarado, se houver).
+- Coberturas: para cada uma, o limite máximo de indenização em "<chave>" e a franquia em "f_<chave>", em poucas palavras ("10%, mín. R$ 500,00", "Sem franquia"). Cobertura não contratada: "NÃO CONTRATADO". Chaves: ${COBERTURAS_RESIDENCIAL.filter(([k]) => CHAVES_RESIDENCIAL.includes(k)).map(([k, r]) => `${k} (${r})`).join("; ")}.
+- Se o PDF traz mais de um pacote/plano com valores diferentes, crie uma opção para cada um, com o nome do pacote em "nome".
+- "outras_coberturas": coberturas do PDF que não cabem nas chaves acima, separadas por "; ".
+- "assistencia": nome do plano de assistência. Serviços: ${ASSISTENCIAS_RESIDENCIAL.filter(([k]) => k.startsWith("s_")).map(([k, r]) => `${k} (${r})`).join("; ")}: true se o PDF lista o serviço para o plano contratado, null se não menciona.
+- "premio_total": prêmio total com IOF. "pagamentos": para cada forma de pagamento, até 3 linhas: à vista, maior parcelamento sem juros e maior parcelamento com juros.
+- "tipo": "NOVO" ou "RENOVACAO". "validade_cotacao": data; se só houver prazo em dias, deixe "" e preencha "validade_dias".
+- "alertas": até 5 pontos que o consultor deve conferir.
+
+Responda SOMENTE com um JSON neste formato, sem texto antes ou depois:`;
+
 export function montarPrompt(textoMascarado, produto = "auto") {
+  if (produto === "residencial") return `${REGRAS_RES}\n${MODELO_RES}\n\nData de hoje: ${fmtDate(new Date())}.\n\nTEXTO DA COTAÇÃO:\n"""\n${textoMascarado}\n"""`;
   if (produto === "empresarial") return `${REGRAS_EMP}\n${MODELO_EMP}\n\nData de hoje: ${fmtDate(new Date())}.\n\nTEXTO DA COTAÇÃO:\n"""\n${textoMascarado}\n"""`;
   return `${REGRAS}\n${MODELO}\n\nData de hoje: ${fmtDate(new Date())}.\n\nTEXTO DA COTAÇÃO:\n"""\n${textoMascarado}\n"""`;
 }
@@ -59,7 +80,8 @@ export function lerResposta(texto, produto = "auto") {
   let d;
   try { d = JSON.parse(t.slice(ini, fim + 1)); } catch { throw new Error("A resposta veio incompleta ou com texto misturado. Peça ao Claude para responder só com o JSON e cole de novo."); }
   if (!Array.isArray(d.seguradoras) || !d.seguradoras.length) throw new Error("A resposta não trouxe nenhuma seguradora.");
-  const emp = produto === "empresarial", out = emp ? extracaoEmpresarial(d) : extracao(d), op = emp ? opcaoEmpresarial : opcao;
+  const emp = produto === "empresarial", res = produto === "residencial";
+  const out = res ? extracaoResidencial(d) : emp ? extracaoEmpresarial(d) : extracao(d), op = res ? opcaoResidencial : emp ? opcaoEmpresarial : opcao;
   out.seguradoras = d.seguradoras.map((s) => ({ seguradora: s.seguradora || "Seguradora", numero_cotacao: s.numero_cotacao || "",
     opcoes: (s.opcoes?.length ? s.opcoes : [{}]).map((o) => op({ ...o, pagamentos: Array.isArray(o.pagamentos) ? o.pagamentos : [] })) }));
   out.alertas = ["Lido pelo Claude a partir do texto colado.", ...(Array.isArray(d.alertas) ? d.alertas : [])];

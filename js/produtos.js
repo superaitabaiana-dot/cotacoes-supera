@@ -1,7 +1,7 @@
 // Cotador por produto (1.14, pedido da Supera em 22/12/2026): o menu "Cotador" abre os seis produtos. Auto é o padrão
 // (o mais usado no dia a dia) e já funciona; Empresarial está em implantação; os demais aparecem com "Em breve".
 // Desenho validado na prévia planejamento/prototipo-cotador.html.
-import { el, repor } from "./util.js?v=1.14.1";
+import { el, repor } from "./util.js?v=1.15";
 
 export const PRODUTOS = [
   { id: "auto", nome: "Auto", titulo: "Seguro Auto", curto: "Carro, moto e frota", estado: "pronto" },
@@ -9,7 +9,7 @@ export const PRODUTOS = [
   { id: "vida", nome: "Vida Individual", titulo: "Seguro de Vida Individual", curto: "Proteção para uma pessoa", estado: "em-breve" },
   { id: "vidaemp", nome: "Vida Empresarial", titulo: "Seguro de Vida Empresarial", curto: "Seguro em grupo para funcionários", estado: "em-breve" },
   { id: "saude", nome: "Plano de Saúde", titulo: "Plano de Saúde", curto: "Planos individuais, por adesão e empresariais", estado: "em-breve" },
-  { id: "residencial", nome: "Residencial", titulo: "Seguro Residencial", curto: "Casa ou apartamento", estado: "em-breve" },
+  { id: "residencial", nome: "Residencial", titulo: "Seguro Residencial", curto: "Casa ou apartamento", estado: "pronto" },
 ];
 export const produto = (id) => PRODUTOS.find((p) => p.id === id);
 /** Endereço do cotador de cada produto: o Auto continua na lista de cotações de sempre. */

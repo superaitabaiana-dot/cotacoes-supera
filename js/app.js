@@ -2,20 +2,22 @@
 // e da Gestão de Metas (1.13): #/gestao (abre Metas ou, para o gestor, Metas da equipe), #/metas, #/metas/<nome na planilha>,
 // #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
-import { criarApi } from "./api.js?v=1.14.1";
-import { abasProdutos, icone, menuCotador, produto, rotaProduto, telaProdutoSemCotador } from "./produtos.js?v=1.14.1";
-import { COBERTURAS_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.14.1";
-import { lerEmpresarialPorRegras } from "./leitores/empresarial.js?v=1.14.1";
-import { CONFIG } from "./config.js?v=1.14.1";
-import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, perfilProduto, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.14.1";
-import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.14.1";
-import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.14.1";
-import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.14.1";
-import { lerPorOCR } from "./ocr.js?v=1.14.1";
-import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.14.1";
-import { lerResposta, montarPrompt } from "./prompt.js?v=1.14.1";
-import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.14.1";
-import { validar } from "./validacao.js?v=1.14.1";
+import { criarApi } from "./api.js?v=1.15";
+import { abasProdutos, icone, menuCotador, produto, rotaProduto, telaProdutoSemCotador } from "./produtos.js?v=1.15";
+import { COBERTURAS_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.15";
+import { lerEmpresarialPorRegras } from "./leitores/empresarial.js?v=1.15";
+import { COBERTURAS_RESIDENCIAL, SERVICOS_RESIDENCIAL } from "./residencial.js?v=1.15";
+import { lerResidencialPorRegras } from "./leitores/residencial.js?v=1.15";
+import { CONFIG } from "./config.js?v=1.15";
+import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, perfilProduto, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.15";
+import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.15";
+import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.15";
+import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.15";
+import { lerPorOCR } from "./ocr.js?v=1.15";
+import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.15";
+import { lerResposta, montarPrompt } from "./prompt.js?v=1.15";
+import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.15";
+import { validar } from "./validacao.js?v=1.15";
 
 const api = await criarApi();
 const tela = $("#tela");
@@ -53,9 +55,9 @@ function anteciparMetas() {
   antecipadoPara = eu.id;
   const quem = eu, rodar = () => {
     if (eu !== quem) return;
-    import("./metas/dados.js?v=1.14.1").then((m) => m.antecipar(api, quem)).catch(() => {});
-    import("./metas/painel.js?v=1.14.1").catch(() => {}); import("./metas/carteira.js?v=1.14.1").catch(() => {}); import("./metas/simulador.js?v=1.14.1").catch(() => {});
-    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.14.1").catch(() => {});
+    import("./metas/dados.js?v=1.15").then((m) => m.antecipar(api, quem)).catch(() => {});
+    import("./metas/painel.js?v=1.15").catch(() => {}); import("./metas/carteira.js?v=1.15").catch(() => {}); import("./metas/simulador.js?v=1.15").catch(() => {});
+    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.15").catch(() => {});
   };
   (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(rodar, { timeout: 2000 });
 }
@@ -83,7 +85,7 @@ async function rotear() {
   if (!sess) {
     // Ao sair, a memória da aba esquece os dados de quem estava logado (importa em computador compartilhado).
     eu = null; consultoresCache = null; driveLigado = null; listaCache = null; antecipadoPara = null; $("#barra").hidden = true;
-    import("./metas/dados.js?v=1.14.1").then((m) => m.limparCacheMetas()).catch(() => {});
+    import("./metas/dados.js?v=1.15").then((m) => m.limparCacheMetas()).catch(() => {});
     return telaLogin();
   }
   // Perfil e configurações: lidos juntos uma vez por sessão, não a cada clique. Recarregam ao entrar, ao trocar de
@@ -104,10 +106,10 @@ async function rotear() {
     return arg2 === "nova" ? telaCotacao(null, arg) : telaLista(arg);
   }
   if (rota === "gestao") return ir(eu.papel === "gestor" ? "#/metas-equipe" : "#/metas"); // tela inicial da Gestão de Metas
-  if (rota === "metas") return (await import("./metas/painel.js?v=1.14.1")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
-  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.14.1")).telaCarteira(ctxMetas);
-  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.14.1")).telaSimulador(ctxMetas);
-  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.14.1")).telaEquipeMetas(ctxMetas);
+  if (rota === "metas") return (await import("./metas/painel.js?v=1.15")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
+  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.15")).telaCarteira(ctxMetas);
+  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.15")).telaSimulador(ctxMetas);
+  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.15")).telaEquipeMetas(ctxMetas);
   if (rota === "perfil") return telaPerfil();
   return telaLista();
 }
@@ -201,7 +203,7 @@ function telaPerfil() {
 let listaCache = null;
 async function telaLista(prod = "auto") {
   const P = produto(prod), emp = prod === "empresarial", novaHref = prod === "auto" ? "#/nova" : rotaProduto(prod) + "/nova";
-  const busca = el("input", { id: "busca", type: "search", placeholder: emp ? "Empresa ou código" : "Cliente, placa ou código" });
+  const busca = el("input", { id: "busca", type: "search", placeholder: prod === "residencial" ? "Segurado ou código" : emp ? "Empresa ou código" : "Cliente, placa ou código" });
   let consultor = null;
   if (eu.papel === "gestor") {
     // A lista de consultores serve só ao filtro: carrega em paralelo, fica guardada na sessão e não segura a tela.
@@ -282,7 +284,7 @@ async function telaCotacao(id, prod = "auto") {
 
 function cabecalhoCotacao() {
   const c = E.dados.comum;
-  const titulo = E.id ? (c.segurado || "Cotação") : E.dados.produto === "empresarial" ? "Nova cotação · Empresarial" : "Nova cotação";
+  const titulo = E.id ? (c.segurado || "Cotação") : (E.dados.produto || "auto") !== "auto" ? `Nova cotação · ${produto(E.dados.produto).nome}` : "Nova cotação";
   const etapas = [["Arquivos", 1], ["Conferência", 2], ["Documento", 3]];
   return el("div", { class: "topo" },
     el("div", { style: "display:flex;flex-direction:column;gap:12px" },
@@ -321,7 +323,7 @@ function etapaArquivos() {
   const prontos = E.arquivos.filter((a) => a.estado === "pronto" || a.estado === "salvo").length;
   const ocupados = E.arquivos.some((a) => ["fila", "lendo", "ocr", "extraindo", "colar", "parcial"].includes(a.estado));
   trocar(pagina(cabecalhoCotacao(),
-    el("div", { class: "linha", style: "justify-content:space-between" }, E.dados.produto === "empresarial" ? el("span") : modo,
+    el("div", { class: "linha", style: "justify-content:space-between" }, (E.dados.produto || "auto") !== "auto" ? el("span") : modo,
       el("p", { class: "mut", style: "font-size:13px;max-width:62ch" }, "A leitura acontece no seu navegador. Se a seguradora ainda não tiver leitor automático, o sistema prepara o texto, com CPF, e-mail, telefone e nascimento ocultos, para você ler no Claude.")),
     soltar,
     E.arquivos.length ? el("div", { class: "arquivos", id: "listaArquivos" }, ...E.arquivos.map(linhaArquivo)) : null,
@@ -437,8 +439,8 @@ async function lerArquivo(a) {
     }
     const m = mask(doc.texto); a.ocultos = resumoOcultos(m.n); a.textoMascarado = m.text;
     // 1º: leitor automático da seguradora (no navegador, sem custo). 2º: reserva configurada.
-    const emp = E.dados.produto === "empresarial";
-    const auto = emp ? lerEmpresarialPorRegras(doc) : lerPorRegras(doc);
+    const emp = (E.dados.produto || "auto") !== "auto";
+    const auto = E.dados.produto === "residencial" ? lerResidencialPorRegras(doc) : emp ? lerEmpresarialPorRegras(doc) : lerPorRegras(doc);
     registrarLeitura(auto);
     if (E !== meu || !E.arquivos.includes(a)) return;
     const temDados = !!auto?.dados?.seguradoras?.length;
@@ -475,7 +477,7 @@ function etapaConferencia() {
         el("section", { class: "painel" },
           el("div", { class: "painel-cab" }, el("h2", {}, "Recomendação"), el("span", { class: "mut", style: "font-size:13px" }, "Registro interno: não aparece no documento do cliente.")),
           el("div", { class: "campo" }, el("label", { for: "nota" }, "Por que recomendamos (só no sistema)"),
-            el("textarea", { id: "nota", rows: 3, maxlength: 400, "data-bind": "nota", placeholder: d.produto === "empresarial" ? "Ex.: melhor equilíbrio entre preço e coberturas, com franquia menor em danos elétricos e assistência completa." : "Ex.: melhor equilíbrio entre preço e coberturas, com carro reserva de 15 dias e assistência sem limite de km." }, d.nota || ""))),
+            el("textarea", { id: "nota", rows: 3, maxlength: 400, "data-bind": "nota", placeholder: d.produto === "residencial" ? "Ex.: melhor equilíbrio entre preço e coberturas, com danos elétricos maior e conserto de eletrodomésticos na assistência." : d.produto === "empresarial" ? "Ex.: melhor equilíbrio entre preço e coberturas, com franquia menor em danos elétricos e assistência completa." : "Ex.: melhor equilíbrio entre preço e coberturas, com carro reserva de 15 dias e assistência sem limite de km." }, d.nota || ""))),
         avisos.length ? el("section", { class: "painel" }, el("h2", {}, "Atenção na comparação"), el("ul", { class: "avisos" }, ...avisos.map((a) => el("li", {}, a)))) : null,
         textosEnviados()),
       el("aside", { class: "lateral" },
@@ -507,7 +509,7 @@ function painelCliente(d) {
       el("label", {}, el("input", { type: "radio", name: "tipo", value: v, checked: d.comum.tipo === v, "data-bind": "comum.tipo" }), t))),
     el("div", { class: "msg" }));
   return el("section", { class: "painel" },
-    el("div", { class: "painel-cab" }, el("h2", {}, d.produto === "empresarial" ? "Empresa e local segurado" : "Cliente e veículo"), el("span", { class: "mut", style: "font-size:13px" }, `${d.fontes.length} PDF${d.fontes.length > 1 ? "s" : ""} lido${d.fontes.length > 1 ? "s" : ""}`)),
+    el("div", { class: "painel-cab" }, el("h2", {}, d.produto === "residencial" ? "Segurado e imóvel" : d.produto === "empresarial" ? "Empresa e local segurado" : "Cliente e veículo"), el("span", { class: "mut", style: "font-size:13px" }, `${d.fontes.length} PDF${d.fontes.length > 1 ? "s" : ""} lido${d.fontes.length > 1 ? "s" : ""}`)),
     el("div", { class: "grade" }, ...perfilProduto(d).campos.map(([k, r]) => campoComum(k, r)), tipo));
 }
 
@@ -515,8 +517,8 @@ function painelMesa(d) {
   const segs = d.seguradoras;
   const cmp = compararCoberturas(d);
   const iguais = new Set(cmp.iguais.map((i) => i.k));
-  const emp = d.produto === "empresarial";
-  const linhas = emp ? COBERTURAS_EMPRESARIAL.map(([k, r]) => (k === "premio_total" ? [k, "Preço total"] : [k, r])) : [["premio_total", "Preço total"], ...COBERTURAS];
+  const emp = (d.produto || "auto") !== "auto";
+  const linhas = emp ? (d.produto === "residencial" ? COBERTURAS_RESIDENCIAL : COBERTURAS_EMPRESARIAL).map(([k, r]) => (k === "premio_total" ? [k, "Preço total"] : [k, r])) : [["premio_total", "Preço total"], ...COBERTURAS];
   // Empresarial: limite e, embaixo, a franquia de cada cobertura
   const celEmp = (s, k) => {
     const o = opcaoAtual(s);
@@ -529,7 +531,7 @@ function painelMesa(d) {
     const o = opcaoAtual(s);
     return el("td", { "data-onde": s.id, "data-campo": "assistencia", class: s.id === d.recomendada ? "rec" : "" },
       el("input", { "data-bind": `seg:${s.id}:assistencia`, value: o.assistencia ?? "", placeholder: "Plano de assistência", "aria-label": `${s.nome}: plano de assistência` }),
-      el("div", { class: "serv" }, ...SERVICOS_EMPRESARIAL.map(([k, r]) => el("label", {},
+      el("div", { class: "serv" }, ...(d.produto === "residencial" ? SERVICOS_RESIDENCIAL : SERVICOS_EMPRESARIAL).map(([k, r]) => el("label", {},
         el("input", { type: "checkbox", checked: o[k] === true, "data-bind": `serv:${s.id}:${k}` }), r,
         el("small", {}, o[k] === true ? "" : o[k] === false ? "não incluso" : "não mencionado")))),
       el("div", { class: "msg" }));
@@ -788,7 +790,7 @@ async function salvarEBaixar() {
     const d = cot.dados, res = resumo(d);
     let p = passo("Registrando a cotação");
     if (!cot.id) {
-      const c = await api.criarCotacao({ fonte: d.fonte, cliente: res.cliente, placa: res.placa, veiculo: res.veiculo, ...(d.produto === "empresarial" ? { produto: "empresarial" } : {}) });
+      const c = await api.criarCotacao({ fonte: d.fonte, cliente: res.cliente, placa: res.placa, veiculo: res.veiculo, ...((d.produto || "auto") !== "auto" ? { produto: d.produto } : {}) });
       cot.id = c.id; cot.codigo = c.codigo;
       if (E === cot) { hashAtual = "#/cotacao/" + c.id; history.replaceState(null, "", hashAtual); }
     }
