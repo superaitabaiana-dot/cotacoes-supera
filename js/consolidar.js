@@ -1,6 +1,6 @@
 // Junta as leituras de vários PDFs (uma por seguradora, ou um multicálculo) numa única cotação para conferência.
-import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.14";
-import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, CONSISTENCIA_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.14";
+import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.14.1";
+import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, CONSISTENCIA_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.14.1";
 
 /** Campos do cliente, veículo e vigência, comuns a todas as seguradoras. */
 export const CAMPOS_COMUNS = [
@@ -190,7 +190,8 @@ export function compararCoberturas(dados) {
     const valores = segs.map((s) => (k === "servicos" ? textoServicos(opcaoAtual(s), perfil.servicos)
       : dados.produto === "empresarial" ? [opcaoAtual(s)[k] || "", opcaoAtual(s)["f_" + k] || ""].join("|") : opcaoAtual(s)[k] || ""));
     if (valores.every((v) => !v)) continue;
-    const distintos = new Set(valores.map((v) => (k.startsWith("danos") || k === "app" ? String(parseBRL(v)) + norm(v).replace(/[0-9]/g, "") : norm(v))));
+    const auto = (dados.produto || "auto") === "auto"; // regra de "Danos materiais/corporais" e APP só do Auto
+    const distintos = new Set(valores.map((v) => (auto && (k.startsWith("danos") || k === "app") ? String(parseBRL(v)) + norm(v).replace(/[0-9]/g, "") : norm(v))));
     if (segs.length > 1 && distintos.size === 1 && k !== "franquia") iguais.push({ k, rotulo, valor: valores[0] });
     else diferentes.push({ k, rotulo, valores });
   }

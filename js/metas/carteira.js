@@ -1,11 +1,11 @@
 // Tela "Carteira": tudo o que foi fechado, o que não renovou e o que está a renovar, com filtros, lista, análises
 // e exportação (planilha .xlsx e PDF). Dados: Conferência Renovações + vendas fora da lista (ALIMENTAÇÃO).
-import { el, repor, baixar } from "../util.js?v=1.14";
-import { MES_ABREV, rotMes, nomeMes, anoDe } from "./calculo.js?v=1.14";
-import { faixaRenovacao } from "./regras.js?v=1.14";
-import { brl0, brl2, pct, nomeCategoria, COR_SITUACAO } from "./comum.js?v=1.14";
-import { carregarMetas } from "./dados.js?v=1.14";
-import { relatorioXlsx, relatorioPdf } from "./relatorio.js?v=1.14";
+import { el, repor, baixar } from "../util.js?v=1.14.1";
+import { MES_ABREV, rotMes, nomeMes, anoDe } from "./calculo.js?v=1.14.1";
+import { faixaRenovacao } from "./regras.js?v=1.14.1";
+import { brl0, brl2, pct, nomeCategoria, rotuloEixo, COR_SITUACAO } from "./comum.js?v=1.14.1";
+import { carregarMetas } from "./dados.js?v=1.14.1";
+import { relatorioXlsx, relatorioPdf } from "./relatorio.js?v=1.14.1";
 
 const GRUPOS = ["Fechado", "Não renovado", "A renovar"];
 const COR_GRUPO = { "Fechado": "#1F8F62", "Não renovado": "#C0392B", "A renovar": "#1E8FE6" };
@@ -114,7 +114,7 @@ export async function telaCarteira(ctx) {
         const gs = ls.filter((l) => l.grupo === g);
         return el("button", { type: "button", "aria-pressed": String(F.grupos.has(g)), title: `Mostrar ou esconder: ${g}`,
           onclick: () => { if (F.grupos.has(g)) { if (F.grupos.size > 1) F.grupos.delete(g); } else F.grupos.add(g); limite = 25; desenhar(); } },
-          el("i", { style: `background:${COR_GRUPO[g]}` }), el("div", {}, el("b", {}, g), el("span", {}, `${gs.length} · ${brl0(somaP(gs))}`)));
+          el("i", { style: `background:${COR_GRUPO[g]}` }), el("div", {}, el("b", {}, g), el("span", {}, `${gs.length} · ${brl2(somaP(gs))}`)));
       }),
       el("div", { class: "mt-grupo-taxa", title: "Renovadas ÷ renovações previstas" }, el("i", { style: `background:${cor}` }),
         el("div", {}, el("b", {}, `Taxa de renovação ${pct(tx)}`), el("span", {}, "renovadas ÷ previstas"))));
@@ -135,7 +135,7 @@ export async function telaCarteira(ctx) {
       el("td", { class: "c-cli" }, el("span", { class: "cli" }, l.cli || "—"), l.apolice ? el("small", {}, `Apólice ${l.apolice}`) : null),
       el("td", { class: "c-prod" }, nomeCategoria(l.cat), l.desc && l.desc !== l.cat ? el("small", {}, l.desc) : null),
       el("td", { class: "c-seg" }, l.seg || "—"), gestor ? el("td", { class: "c-cons" }, l.cons) : null,
-      el("td", { class: "c-sit" }, sitEl(l)), el("td", { class: "num" }, brl0(l.premio))))
+      el("td", { class: "c-sit" }, sitEl(l)), el("td", { class: "num" }, brl2(l.premio))))
       : [el("tr", {}, el("td", { colspan: String(cols.length), class: "mt-vazio", style: "text-align:center;padding:28px" }, "Nenhum item com esses filtros. Experimente ampliar o período ou limpar os filtros."))];
     return el("section", { class: "mt-bloco" },
       el("div", { class: "mt-rola" }, el("table", { class: "mt-tab mt-cart" }, el("thead", {}, cab), el("tbody", {}, ...corpo))),
@@ -147,12 +147,12 @@ export async function telaCarteira(ctx) {
     const val = (k, g) => { const x = ls.filter((l) => l.k === k && l.grupo === g); return medida === "qtd" ? x.length : somaP(x); };
     const tot = ks.map((k) => ativos.reduce((s, g) => s + val(k, g), 0)), max = Math.max(1, ...tot) * 1.1;
     const W = 1100, Al = 240, pl = 56, pr = 16, pt = 16, pb = 28, bw = (W - pl - pr) / Math.max(1, ks.length), y = (v) => pt + (Al - pt - pb) * (1 - v / max);
-    const fmtV = (v) => (medida === "qtd" ? String(Math.round(v)) : v >= 1000 ? `${Math.round(v / 1000)} mil` : brl0(v));
+    const fmtV = (v) => (medida === "qtd" ? String(Math.round(v)) : v >= 1000 ? rotuloEixo(v) : brl0(v));
     let s = `<svg viewBox="0 0 ${W} ${Al}" role="img" aria-label="Fechado, não renovado e a renovar por mês">`;
     for (let g = 0; g <= 4; g++) { const v = (max / 4) * g; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--surface-2)"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${fmtV(v)}</text>`; }
     ks.forEach((k, i) => {
       const x = pl + i * bw + bw * 0.2, w = bw * 0.6; let base = Al - pb;
-      for (const g of ativos) { const v = val(k, g); if (!v) continue; const h = ((Al - pt - pb) * v) / max; s += `<rect x="${x}" y="${base - h + 1}" width="${w}" height="${Math.max(0, h - 2)}" rx="3" fill="${COR_GRUPO[g]}"><title>${rotMes(k)} · ${g}: ${medida === "qtd" ? v + " itens" : brl0(v)}</title></rect>`; base -= h; }
+      for (const g of ativos) { const v = val(k, g); if (!v) continue; const h = ((Al - pt - pb) * v) / max; s += `<rect x="${x}" y="${base - h + 1}" width="${w}" height="${Math.max(0, h - 2)}" rx="3" fill="${COR_GRUPO[g]}"><title>${rotMes(k)} · ${g}: ${medida === "qtd" ? v + " itens" : brl2(v)}</title></rect>`; base -= h; }
       s += `<text x="${x + w / 2}" y="${Al - 9}" text-anchor="middle" font-size="12" fill="${k === H ? "var(--ink)" : "var(--muted)"}" font-weight="${k === H ? 700 : 400}">${rotMes(k)}</text>`;
       if (tot[i]) s += `<text x="${x + w / 2}" y="${base - 6}" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="600">${fmtV(tot[i])}</text>`;
     });
@@ -162,7 +162,7 @@ export async function telaCarteira(ctx) {
       el("span", { class: "pct" }, x.rotulo), el("span", { class: "val" }, fmt(x)))) : [el("p", { class: "mt-vazio" }, "Sem dados no filtro.")];
     const cats = [...new Set(ls.filter((l) => l.prevista).map((l) => l.cat))].map((cat) => { const x = ls.filter((l) => l.prevista && l.cat === cat), t = taxa(x);
       return { nome: nomeCategoria(cat), t, rotulo: pct(t), larg: Math.min(100, t || 0), n: x.length, ren: x.filter((l) => l.status === "Renovada").length, cls: t == null ? "" : faixaRenovacao(R, t) }; }).sort((a, b) => (b.t ?? -1) - (a.t ?? -1));
-    const perd = ls.filter((l) => l.grupo === "Não renovado"), segs = [...new Set(perd.map((l) => l.seg || "Sem seguradora"))].map((sg) => { const x = perd.filter((l) => (l.seg || "Sem seguradora") === sg); return { nome: sg, v: somaP(x), rotulo: brl0(somaP(x)), n: x.length, cor: COR_GRUPO["Não renovado"] }; }).sort((a, b) => b.v - a.v).slice(0, 8);
+    const perd = ls.filter((l) => l.grupo === "Não renovado"), segs = [...new Set(perd.map((l) => l.seg || "Sem seguradora"))].map((sg) => { const x = perd.filter((l) => (l.seg || "Sem seguradora") === sg); return { nome: sg, v: somaP(x), rotulo: brl2(somaP(x)), n: x.length, cor: COR_GRUPO["Não renovado"] }; }).sort((a, b) => b.v - a.v).slice(0, 8);
     const maxS = Math.max(1, ...segs.map((x) => x.v)); segs.forEach((x) => { x.larg = (x.v / maxS) * 100; });
     return el("div", { style: "display:flex;flex-direction:column;gap:16px" },
       el("section", { class: "mt-bloco" },
@@ -176,7 +176,7 @@ export async function telaCarteira(ctx) {
         el("div", { class: "mt-rola" }, el("table", { class: "mt-tab" },
           el("thead", {}, el("tr", {}, ...["Consultor", "Fechado", "Não renovado", "A renovar", "Taxa de renovação"].map((t, i) => el("th", { class: i ? "num" : null }, t)))),
           el("tbody", {}, ...modelo.colaboradores.map((c) => { const x = ls.filter((l) => l.colaboradora === c.nome_planilha), t = taxa(x);
-            const cel = (g) => { const y = x.filter((l) => l.grupo === g); return el("td", { class: "num" }, brl0(somaP(y)), el("small", {}, `${y.length} itens`)); };
+            const cel = (g) => { const y = x.filter((l) => l.grupo === g); return el("td", { class: "num" }, brl2(somaP(y)), el("small", {}, `${y.length} itens`)); };
             return el("tr", {}, el("td", {}, c.nome), cel("Fechado"), cel("Não renovado"), cel("A renovar"), el("td", { class: "num", style: `color:${t == null ? "var(--muted)" : COR_SITUACAO[faixaRenovacao(R, t)]}` }, pct(t))); }))))) : null);
   }
 

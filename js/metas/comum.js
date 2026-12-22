@@ -1,8 +1,10 @@
 // Peças comuns às telas de metas: formatos, seletor de período, medidor (reloginho), gráfico do ano, visão geral recolhível.
-import { el } from "../util.js?v=1.14";
-import { anoDe, nomeMes, rotTrimestre, trimestreDe, mesesDoTrimestre, MES_ABREV, diasUteis, diasUteisPassados } from "./calculo.js?v=1.14";
+import { el } from "../util.js?v=1.14.1";
+import { anoDe, nomeMes, rotTrimestre, trimestreDe, mesesDoTrimestre, MES_ABREV, diasUteis, diasUteisPassados } from "./calculo.js?v=1.14.1";
 
 export const brl0 = (v) => (v < -0.5 ? "−" : "") + "R$ " + Math.round(Math.abs(v || 0)).toLocaleString("pt-BR");
+/** Rótulo curto para eixos de gráfico: 253 mil, 1,01 mi (antes, 1.014.000 virava "1.014 mil" e não cabia). */
+export const rotuloEixo = (v) => (v >= 999500 ? `${(v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi` : v >= 1000 ? `${Math.round(v / 1000)} mil` : String(Math.round(v)));
 export const brl2 = (v) => (v < -0.005 ? "−" : "") + "R$ " + Math.abs(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const pct = (v) => (v == null || !isFinite(v) ? "—" : Math.round(v) + "%");
 /** "AUTO" → "Auto"; "VIDA INDIVIDUAL" → "Vida individual". */
@@ -92,13 +94,13 @@ export function medidor(valor, faixas, { ritmo = null, oque = "", pendente = fal
 export function graficoAno(modelo, c, ksSelecionados) {
   const a = anoDe(ksSelecionados[0]), ks = [...Array(12).keys()].map((m) => a * 12 + m), H = modelo.hojeIdx;
   const ms = ks.map((k) => modelo.mes(c, k));
-  const W = 1100, Al = 260, pl = 48, pr = 24, pt = 20, pb = 30;
+  const W = 1100, Al = 260, pl = 60, pr = 24, pt = 20, pb = 30;
   const max = Math.max(1, ...ms.map((m) => Math.max(m.meta, m.realizado))) * 1.12, bw = (W - pl - pr) / 12;
   const y = (v) => pt + (Al - pt - pb) * (1 - v / max);
   let s = `<svg viewBox="0 0 ${W} ${Al}" role="img" aria-label="Meta e vendido por mês em ${a}">`;
   for (let g = 0; g <= 4; g++) {
     const v = (max / 4) * g;
-    s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--surface-2)"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${Math.round(v / 1000)} mil</text>`;
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--surface-2)"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${rotuloEixo(v)}</text>`;
   }
   ms.forEach((m, i) => {
     const k = ks[i], x = pl + i * bw, atual = k === H, fut = k > H, sel = ksSelecionados.includes(k), nome = MES_ABREV[k % 12];

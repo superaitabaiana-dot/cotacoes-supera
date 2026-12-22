@@ -1,8 +1,8 @@
 // Pedido de leitura para colar no claude.ai (reserva para seguradoras sem leitor automático).
 // Mesmas regras de supabase/functions/extrair/contrato.ts; ao mudar uma, mude a outra.
-import { extracao, opcao } from "./leitores/base.js?v=1.14";
-import { ASSISTENCIAS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, extracaoEmpresarial, opcaoEmpresarial } from "./empresarial.js?v=1.14";
-import { fmtDate } from "./util.js?v=1.14";
+import { extracao, opcao } from "./leitores/base.js?v=1.14.1";
+import { ASSISTENCIAS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, extracaoEmpresarial, opcaoEmpresarial } from "./empresarial.js?v=1.14.1";
+import { fmtDate } from "./util.js?v=1.14.1";
 
 const MODELO = JSON.stringify({
   ...extracao(), tipo_documento: "SEGURADORA|MULTICALCULO|OUTRO", tipo: "NOVO|RENOVACAO|", cobertura_menor_25: "SIM|NÃO|",

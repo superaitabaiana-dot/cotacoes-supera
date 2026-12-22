@@ -4,7 +4,7 @@
 // O resultado tem o mesmo formato de lerPdf ({ texto, linhas }), então os leitores por seguradora funcionam igual.
 // Nada sai do navegador: só o programa do OCR e o dicionário de português são baixados do CDN (jsDelivr).
 /* global pdfjsLib, Tesseract */
-import { montarLinhas } from "./pdf-linhas.js?v=1.14";
+import { montarLinhas } from "./pdf-linhas.js?v=1.14.1";
 
 const TESSERACT_JS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 export const ESCALA_OCR = 4; // ~288 dpi: letras nítidas em PDF vetorial

@@ -39,7 +39,7 @@ async function imagem(url) {
   const blob = await (await fetch(url)).blob();
   return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
 }
-const reais = (v) => "R$ " + Math.round(v || 0).toLocaleString("pt-BR");
+const reais = (v) => "R$ " + (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // com centavos, como na tela
 
 export async function relatorioPdf(linhas, info) {
   const { jsPDF } = jspdf;
