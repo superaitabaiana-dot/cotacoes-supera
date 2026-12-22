@@ -209,9 +209,9 @@ table.lista{width:100%;border-collapse:collapse;font-size:14px}
 .atalhos .ir[aria-current="true"]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,var(--surface));box-shadow:inset 0 -2px 0 var(--ink)}
 table.mesa{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px}
 .mesa th,.mesa td{padding:6px 8px;vertical-align:top;border-bottom:1px solid var(--line)}
-.mesa thead th{position:sticky;top:0;background:var(--surface);z-index:1;border-bottom:2px solid var(--line-2);text-align:left;min-width:210px}
+.mesa thead th{position:sticky;top:0;background:var(--surface);z-index:4;border-bottom:2px solid var(--line-2);text-align:left;min-width:210px}
 .mesa th.rot{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:inset -1px 0 0 var(--line-2),6px 0 8px -6px rgba(11,46,131,.18);min-width:150px;max-width:170px;text-align:left;font-size:13px;font-weight:600;color:var(--muted);padding-top:13px}
-.mesa thead th.rot{z-index:3}
+.mesa thead th.rot{z-index:5} /* acima das faixas de grupo e dos rótulos fixos (z 2) ao rolar */
 .mesa th.rot .igual{display:block;font-weight:500;font-size:11.5px;color:var(--ok)}
 .mesa .cab-seg{display:flex;flex-direction:column;gap:6px;padding-block:4px}
 .mesa .cab-seg .nomeseg{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--fg)}

@@ -1,6 +1,6 @@
 // Peças comuns às telas de metas: formatos, seletor de período, medidor (reloginho), gráfico do ano, visão geral recolhível.
-import { el } from "../util.js?v=1.15";
-import { anoDe, nomeMes, rotTrimestre, trimestreDe, mesesDoTrimestre, MES_ABREV, diasUteis, diasUteisPassados } from "./calculo.js?v=1.15";
+import { el } from "../util.js?v=1.15.1";
+import { anoDe, nomeMes, rotTrimestre, trimestreDe, mesesDoTrimestre, MES_ABREV, diasUteis, diasUteisPassados } from "./calculo.js?v=1.15.1";
 
 export const brl0 = (v) => (v < -0.5 ? "−" : "") + "R$ " + Math.round(Math.abs(v || 0)).toLocaleString("pt-BR");
 /** Rótulo curto para eixos de gráfico: 253 mil, 1,01 mi (antes, 1.014.000 virava "1.014 mil" e não cabia). */

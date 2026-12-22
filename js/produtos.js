@@ -1,7 +1,7 @@
 // Cotador por produto (1.14, pedido da Supera em 22/12/2026): o menu "Cotador" abre os seis produtos. Auto é o padrão
 // (o mais usado no dia a dia) e já funciona; Empresarial está em implantação; os demais aparecem com "Em breve".
 // Desenho validado na prévia planejamento/prototipo-cotador.html.
-import { el, repor } from "./util.js?v=1.15";
+import { el, repor } from "./util.js?v=1.15.1";
 
 export const PRODUTOS = [
   { id: "auto", nome: "Auto", titulo: "Seguro Auto", curto: "Carro, moto e frota", estado: "pronto" },

@@ -1,10 +1,10 @@
 // Tela "Metas da equipe" (só gestor): ranking por período, atingimento por categoria, regras de comissionamento,
 // ligação colaboradora da planilha × usuário do sistema e conferência da cópia com o resumo da planilha.
-import { el, repor } from "../util.js?v=1.15";
-import { nomeMes, anoDe, rotTrimestre, trimestreDe } from "./calculo.js?v=1.15";
-import { NOME_PRODUTO, valorBase } from "./regras.js?v=1.15";
-import { brl0, pct, nomeCategoria, comAno, janela, seletorPeriodo, ritmoIdeal, situacaoRitmo } from "./comum.js?v=1.15";
-import { carregarMetas, limparCacheMetas } from "./dados.js?v=1.15";
+import { el, repor } from "../util.js?v=1.15.1";
+import { nomeMes, anoDe, rotTrimestre, trimestreDe } from "./calculo.js?v=1.15.1";
+import { NOME_PRODUTO, valorBase } from "./regras.js?v=1.15.1";
+import { brl0, pct, nomeCategoria, comAno, janela, seletorPeriodo, ritmoIdeal, situacaoRitmo } from "./comum.js?v=1.15.1";
+import { carregarMetas, limparCacheMetas } from "./dados.js?v=1.15.1";
 
 // A cor segue o percentual arredondado que aparece na tela.
 const faixaCategoria = (v) => { const p = Math.round(v * 100); return p < 70 ? "abaixo" : p < 100 ? "atencao" : "ok"; };

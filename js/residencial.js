@@ -2,7 +2,7 @@
 // nos PDFs das seguradoras. Mesmo molde do Empresarial (empresarial.js); layout do documento aprovado pela Supera
 // em 22/12/2026 (planejamento/prototipo-residencial.html). Coberturas levantadas nos exemplos de Allianz, Bradesco,
 // HDI, Mapfre, Porto Seguro, Yelum e Zurich.
-import { sem } from "./leitores/base.js?v=1.15";
+import { sem } from "./leitores/base.js?v=1.15.1";
 
 /** Dados do segurado e do imóvel, comuns a todas as seguradoras. */
 export const CAMPOS_RESIDENCIAL = [

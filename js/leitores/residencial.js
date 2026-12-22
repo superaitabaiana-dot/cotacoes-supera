@@ -2,10 +2,10 @@
 // Mesma regra de ouro do Auto e do Empresarial: todo valor devolvido é copiado do texto do PDF; as franquias são
 // reescritas em poucas palavras, mantendo os números. Validado contra PDFs reais fora do projeto (LGPD); os testes
 // usam cotações fictícias que imitam cada layout.
-import { CHAVES_RESIDENCIAL, chaveResidencial, extracaoResidencial, opcaoResidencial, servicosResidencial } from "../residencial.js?v=1.15";
-import { franquiaTexto } from "../empresarial.js?v=1.15";
-import { tabelaCoberturas } from "./empresarial.js?v=1.15";
-import { DINHEIRO, R, achar, data, datas, num, resumirPagamentos, rx, sem, tipoSeguro, up } from "./base.js?v=1.15";
+import { CHAVES_RESIDENCIAL, chaveResidencial, extracaoResidencial, opcaoResidencial, servicosResidencial } from "../residencial.js?v=1.15.1";
+import { franquiaTexto } from "../empresarial.js?v=1.15.1";
+import { tabelaCoberturas } from "./empresarial.js?v=1.15.1";
+import { DINHEIRO, R, achar, data, datas, num, resumirPagamentos, rx, sem, tipoSeguro, up } from "./base.js?v=1.15.1";
 
 const DIN_G = /\d{1,3}(?:\.\d{3})*,\d{2}/g;
 const limpo = (s) => String(s || "").replace(/\s+/g, " ").trim();

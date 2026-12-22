@@ -1,11 +1,11 @@
 // Tela "Minhas metas" (e "Metas de <consultor>" para o gestor). Segue o protótipo aprovado em 10/12/2026
 // (planejamento/prototipo-metas.html), agora com os números da planilha.
-import { el, repor } from "../util.js?v=1.15";
-import { anoDe, nomeMes, diasUteis, diasUteisPassados, mesesDoTrimestre, trimestreDe, rotTrimestre, MES_ABREV } from "./calculo.js?v=1.15";
-import { NOME_PRODUTO, ajuste, rotuloAjuste, faixaRenovacao, proximaFaixa } from "./regras.js?v=1.15";
-import { brl0, brl2, pct, nomeCategoria, comAno, janela, seletorPeriodo, ritmoIdeal, diasUteisRestantes, situacaoRitmo, medidor, graficoAno, visaoGeral, legenda, COR_SITUACAO } from "./comum.js?v=1.15";
-import { carregarMetas } from "./dados.js?v=1.15";
-import { definirFiltroCarteira } from "./carteira.js?v=1.15";
+import { el, repor } from "../util.js?v=1.15.1";
+import { anoDe, nomeMes, diasUteis, diasUteisPassados, mesesDoTrimestre, trimestreDe, rotTrimestre, MES_ABREV } from "./calculo.js?v=1.15.1";
+import { NOME_PRODUTO, ajuste, rotuloAjuste, faixaRenovacao, proximaFaixa } from "./regras.js?v=1.15.1";
+import { brl0, brl2, pct, nomeCategoria, comAno, janela, seletorPeriodo, ritmoIdeal, diasUteisRestantes, situacaoRitmo, medidor, graficoAno, visaoGeral, legenda, COR_SITUACAO } from "./comum.js?v=1.15.1";
+import { carregarMetas } from "./dados.js?v=1.15.1";
+import { definirFiltroCarteira } from "./carteira.js?v=1.15.1";
 
 const FAIXA_PREMIO = (r) => ({ amarelo: r.piso, verde: 100, max: 120, textos: ["Abaixo do piso", "Acima do piso", "Meta atingida"] });
 const FAIXA_RENOV = (r) => ({ amarelo: r.renovacao.amarelo, verde: r.renovacao.verde, max: 100, textos: ["Abaixo do esperado", "Dentro do aceitável", "Excelente!"] });

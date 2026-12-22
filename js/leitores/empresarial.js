@@ -2,8 +2,8 @@
 // Mesma regra de ouro do Auto: todo valor devolvido é copiado do texto do PDF. As franquias são reescritas em poucas
 // palavras (franquiaTexto), mantendo os números. Validado contra PDFs reais fora do projeto (LGPD); os testes usam
 // cotações fictícias que imitam cada layout.
-import { CHAVES_COBERTURA, chaveCobertura, extracaoEmpresarial, franquiaTexto, opcaoEmpresarial, servicosDaLista } from "../empresarial.js?v=1.15";
-import { DINHEIRO, R, achar, data, datas, num, resumirPagamentos, rx, sem, tipoSeguro, up } from "./base.js?v=1.15";
+import { CHAVES_COBERTURA, chaveCobertura, extracaoEmpresarial, franquiaTexto, opcaoEmpresarial, servicosDaLista } from "../empresarial.js?v=1.15.1";
+import { DINHEIRO, R, achar, data, datas, num, resumirPagamentos, rx, sem, tipoSeguro, up } from "./base.js?v=1.15.1";
 
 const DIN_G = /\d{1,3}(?:\.\d{3})*,\d{2}/g;
 const limpo = (s) => String(s || "").replace(/\s+/g, " ").trim();
