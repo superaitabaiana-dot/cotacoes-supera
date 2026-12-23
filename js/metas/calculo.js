@@ -7,9 +7,13 @@
 //   o realizado é a soma dos lançamentos do produtor no mês. Lançamento sem categoria é ignorado, como na planilha.
 // - Taxa de renovação = renovadas ÷ previstas. "Cliente lançado em outro mês" conta como renovada (decisão de 10/12/2026),
 //   sem somar prêmio de novo (o lançamento já entra como venda fora da lista).
+// - Frota (decisão da Supera em 23/12/2026): conta por apólice, não por veículo. Os veículos extras da apólice vêm da
+//   planilha marcados "ITEM DA MESMA APÓLICE" (principal = false), com prêmio zero e sempre "Pendente" (a ALIMENTAÇÃO
+//   traz um lançamento só, casado com a linha principal). Eles somam na meta em reais (valor integral), mas não contam
+//   como renovação prevista, renovada ou pendente; na Carteira aparece uma linha por apólice, com o número de veículos.
 // - Comissão: pelo mês do lançamento, com a regra de repasse do produto; ajustada pela meta do mês.
 // - Renda extra: vendas novas do trimestre por produto (Moto não conta) × meta geral do trimestre.
-import { REGRAS_PADRAO, produtoDoManual, comissaoVenda, ajuste, valorBase } from "./regras.js?v=1.15.1";
+import { REGRAS_PADRAO, produtoDoManual, comissaoVenda, ajuste, valorBase } from "./regras.js?v=1.15.2";
 
 export const NOME_MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const MES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -79,7 +83,13 @@ export function montarModelo(dados, { hoje = new Date(), regras = REGRAS_PADRAO 
     const lista = lancamentosDe.get(l.produtor); if (!lista) continue;
     lista.push({ ...l, k: idxDe(l.mes), premio: +l.premio || 0, pct_comissao: +l.pct_comissao || 0 });
   }
+  // Frota: quantos veículos cada apólice tem (linha principal + itens da mesma apólice)
+  const veiculos = new Map();
+  for (const lista of previstasDe.values()) for (const p of lista) if (p.apolice) { const ch = p.responsavel + "|" + p.apolice; veiculos.set(ch, (veiculos.get(ch) || 0) + 1); }
+  for (const lista of previstasDe.values()) for (const p of lista) p.veiculos = (p.apolice && veiculos.get(p.responsavel + "|" + p.apolice)) || 1;
   const prevs = (c) => previstasDe.get(c.nome_planilha) || [];
+  /** Renovações previstas contadas por apólice (sem os itens extras de frota). */
+  const apolicesPrevistas = (c) => prevs(c).filter((p) => p.principal !== false);
   const lancs = (c) => lancamentosDe.get(c.produtor) || [];
   const metaDaPrevista = (p, c) => (p.premio_pago * (1 + c.incremento)) / (1 + (iof[p.categoria] ?? 0));
   const liquidoPrevisto = (p) => p.premio_pago / (1 + (iof[p.categoria] ?? 0));
@@ -98,6 +108,7 @@ export function montarModelo(dados, { hoje = new Date(), regras = REGRAS_PADRAO 
       const m = metaDaPrevista(p, c);
       r.meta += m; somaCat(r.metaCat, p.categoria, m);
       r.premioPrevisto += liquidoPrevisto(p);
+      if (p.principal === false) continue; // item extra de frota: só o valor; a apólice conta uma vez (linha principal)
       r.previstas++;
       const s = situacaoPrevista(p, hoje, hojeIdx, tolerancia);
       if (s === "Renovada") r.renovadas++;
@@ -200,12 +211,12 @@ export function montarModelo(dados, { hoje = new Date(), regras = REGRAS_PADRAO 
   function carteira(lista = colaboradores) {
     const linhas = [];
     for (const c of lista) {
-      for (const p of prevs(c)) {
+      for (const p of apolicesPrevistas(c)) {
         if (!visivel(p.k)) continue;
         const sit = situacaoPrevista(p, hoje, hojeIdx, tolerancia);
         const fim = p.fim_vigencia ? new Date(p.fim_vigencia + "T12:00:00") : null;
         linhas.push({ id: "p" + linhas.length, origem: "prevista", cons: c.nome, colaboradora: c.nome_planilha, cli: p.segurado, apolice: p.apolice,
-          cat: p.categoria, desc: p.descricao || "", seg: p.seguradora || "", k: p.k, dia: fim ? fim.getDate() : 1,
+          cat: p.categoria, desc: [p.descricao || "", p.veiculos > 1 ? `frota com ${p.veiculos} veículos` : ""].filter(Boolean).join(" · "), seg: p.seguradora || "", k: p.k, dia: fim ? fim.getDate() : 1,
           premio: p.premio_realizado || liquidoPrevisto(p), status: sit, grupo: GRUPO_DA_SITUACAO[sit], prevista: true });
       }
       for (const l of lancs(c)) {
@@ -233,6 +244,6 @@ export function montarModelo(dados, { hoje = new Date(), regras = REGRAS_PADRAO 
     return { primeiro: Math.min(primeiro, hojeIdx), ultimo: Math.max(ultimo, hojeIdx) };
   }
 
-  return { regras, hoje, hojeIdx, tolerancia, inicioMetas, naJanela, colaboradores, porNome, iof, prevs, lancs,
+  return { regras, hoje, hojeIdx, tolerancia, inicioMetas, naJanela, colaboradores, porNome, iof, prevs, apolicesPrevistas, lancs,
     visivel, mes, periodo, comissoes, comissaoDoMes, comissaoPorReal, comissaoPorRealPartes, rendaExtra, historico, carteira, limites, mesInicial, metaDaPrevista, liquidoPrevisto };
 }

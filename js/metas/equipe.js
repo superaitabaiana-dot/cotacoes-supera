@@ -1,10 +1,10 @@
 // Tela "Metas da equipe" (só gestor): ranking por período, atingimento por categoria, regras de comissionamento,
 // ligação colaboradora da planilha × usuário do sistema e conferência da cópia com o resumo da planilha.
-import { el, repor } from "../util.js?v=1.15.1";
-import { nomeMes, anoDe, rotTrimestre, trimestreDe } from "./calculo.js?v=1.15.1";
-import { NOME_PRODUTO, valorBase } from "./regras.js?v=1.15.1";
-import { brl0, pct, nomeCategoria, comAno, janela, seletorPeriodo, ritmoIdeal, situacaoRitmo } from "./comum.js?v=1.15.1";
-import { carregarMetas, limparCacheMetas } from "./dados.js?v=1.15.1";
+import { el, repor } from "../util.js?v=1.15.2";
+import { nomeMes, anoDe, rotTrimestre, trimestreDe } from "./calculo.js?v=1.15.2";
+import { NOME_PRODUTO, valorBase } from "./regras.js?v=1.15.2";
+import { brl0, pct, nomeCategoria, comAno, janela, seletorPeriodo, ritmoIdeal, situacaoRitmo } from "./comum.js?v=1.15.2";
+import { carregarMetas, limparCacheMetas } from "./dados.js?v=1.15.2";
 
 // A cor segue o percentual arredondado que aparece na tela.
 const faixaCategoria = (v) => { const p = Math.round(v * 100); return p < 70 ? "abaixo" : p < 100 ? "atencao" : "ok"; };
@@ -133,7 +133,7 @@ export async function telaEquipeMetas(ctx) {
       naPlanilha.size ? el("div", { class: "mt-rola" }, el("table", { class: "mt-tab" },
         el("thead", {}, el("tr", {}, el("th", {}, "Colaboradora"), el("th", { class: "num" }, "Previstas na planilha"), el("th", { class: "num" }, "Previstas no sistema"), el("th", {}, "Confere?"))),
         el("tbody", {}, ...modelo.colaboradores.map((c) => {
-          const sis = modelo.prevs(c).length, pla = naPlanilha.get(c.nome_planilha);
+          const sis = modelo.apolicesPrevistas(c).length, pla = naPlanilha.get(c.nome_planilha);
           const igual = pla != null && +pla === sis;
           return el("tr", {}, el("td", {}, c.nome), el("td", { class: "num" }, pla ?? "—"), el("td", { class: "num" }, String(sis)),
             el("td", { style: `font-weight:600;color:var(--${igual ? "ok" : "bad"})` }, igual ? "Sim" : "Não"));

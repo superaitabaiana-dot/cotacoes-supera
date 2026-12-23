@@ -1,7 +1,7 @@
 // Seguro Empresarial (1.14): campos da empresa, coberturas e assistências comparadas, e como reconhecer cada uma
 // nos PDFs das seguradoras. Usado na leitura (leitores/empresarial.js), na conferência (app.js), nas regras
 // (validacao.js) e no documento (documento.js, que segue o layout do Auto aprovado pela Supera em 22/12/2026).
-import { sem } from "./leitores/base.js?v=1.15.1";
+import { sem } from "./leitores/base.js?v=1.15.2";
 
 /** Dados da empresa e do local, comuns a todas as seguradoras. */
 export const CAMPOS_EMPRESARIAL = [

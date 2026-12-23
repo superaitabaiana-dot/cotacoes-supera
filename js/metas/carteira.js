@@ -1,11 +1,11 @@
 // Tela "Carteira": tudo o que foi fechado, o que não renovou e o que está a renovar, com filtros, lista, análises
 // e exportação (planilha .xlsx e PDF). Dados: Conferência Renovações + vendas fora da lista (ALIMENTAÇÃO).
-import { el, repor, baixar } from "../util.js?v=1.15.1";
-import { MES_ABREV, rotMes, nomeMes, anoDe } from "./calculo.js?v=1.15.1";
-import { faixaRenovacao } from "./regras.js?v=1.15.1";
-import { brl0, brl2, pct, nomeCategoria, rotuloEixo, COR_SITUACAO } from "./comum.js?v=1.15.1";
-import { carregarMetas } from "./dados.js?v=1.15.1";
-import { relatorioXlsx, relatorioPdf } from "./relatorio.js?v=1.15.1";
+import { el, repor, baixar } from "../util.js?v=1.15.2";
+import { MES_ABREV, rotMes, nomeMes, anoDe } from "./calculo.js?v=1.15.2";
+import { faixaRenovacao } from "./regras.js?v=1.15.2";
+import { brl0, brl2, pct, nomeCategoria, rotuloEixo, COR_SITUACAO } from "./comum.js?v=1.15.2";
+import { carregarMetas } from "./dados.js?v=1.15.2";
+import { relatorioXlsx, relatorioPdf } from "./relatorio.js?v=1.15.2";
 
 const GRUPOS = ["Fechado", "Não renovado", "A renovar"];
 const COR_GRUPO = { "Fechado": "#1F8F62", "Não renovado": "#C0392B", "A renovar": "#1E8FE6" };

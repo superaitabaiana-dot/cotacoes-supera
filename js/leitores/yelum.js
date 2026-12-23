@@ -1,5 +1,5 @@
 // Yelum e Aliro (mesmo modelo de cotação, emitido pela Yelum).
-import { R, abaixo, achar, anoModelo, carroReserva, cel, colunaMaisProxima, data, datas, depois, estadoCivil, extracao, franquia, guincho, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, sem, servico, simNao, up, usoVeiculo, valores } from "./base.js?v=1.15.1";
+import { R, abaixo, achar, anoModelo, carroReserva, cel, colunaMaisProxima, data, datas, depois, estadoCivil, extracao, franquia, guincho, opcao, pct, placa, resumirPagamentos, rotuloVidros, rx, sem, servico, simNao, up, usoVeiculo, valores } from "./base.js?v=1.15.2";
 
 function pagamentosYelum(doc, premio) {
   const iFormas = achar(doc, /^CARNÊ\s+DÉBITO/i);

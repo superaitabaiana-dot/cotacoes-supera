@@ -1,12 +1,12 @@
 // Acesso a dados. Mesma interface para o Supabase real e para o modo demonstração.
-import { CONFIG } from "./config.js?v=1.15.1";
+import { CONFIG } from "./config.js?v=1.15.2";
 
 export class ErroApi extends Error {
   constructor(codigo, mensagem) { super(mensagem); this.codigo = codigo; }
 }
 
 export async function criarApi() {
-  if (CONFIG.DEMO) return (await import("./demo.js?v=1.15.1")).criarApiDemo();
+  if (CONFIG.DEMO) return (await import("./demo.js?v=1.15.2")).criarApiDemo();
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
   return apiSupabase(createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_CHAVE));
 }

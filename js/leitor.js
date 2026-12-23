@@ -1,6 +1,6 @@
 // Leitura do PDF no navegador e ocultação de dados pessoais (mesma lógica da v5).
 /* global pdfjsLib */
-import { montarLinhas } from "./pdf-linhas.js?v=1.15.1";
+import { montarLinhas } from "./pdf-linhas.js?v=1.15.2";
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 /** Lê o PDF e devolve { texto, linhas }: o texto linha a linha e cada linha com as células e suas posições. */

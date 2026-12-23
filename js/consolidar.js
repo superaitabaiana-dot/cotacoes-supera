@@ -1,7 +1,7 @@
 // Junta as leituras de vários PDFs (uma por seguradora, ou um multicálculo) numa única cotação para conferência.
-import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.15.1";
-import { CAMPOS_RESIDENCIAL, CHAVES_RESIDENCIAL, COBERTURAS_RESIDENCIAL, CONSISTENCIA_RESIDENCIAL, SERVICOS_RESIDENCIAL } from "./residencial.js?v=1.15.1";
-import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, CONSISTENCIA_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.15.1";
+import { addDays, brl, fmtDate, norm, parseBRL, parseDate, uid } from "./util.js?v=1.15.2";
+import { CAMPOS_RESIDENCIAL, CHAVES_RESIDENCIAL, COBERTURAS_RESIDENCIAL, CONSISTENCIA_RESIDENCIAL, SERVICOS_RESIDENCIAL } from "./residencial.js?v=1.15.2";
+import { CAMPOS_EMPRESARIAL, CHAVES_COBERTURA, COBERTURAS_EMPRESARIAL, CONSISTENCIA_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.15.2";
 
 /** Campos do cliente, veículo e vigência, comuns a todas as seguradoras. */
 export const CAMPOS_COMUNS = [
