@@ -2,22 +2,22 @@
 // e da Gestão de Metas (1.13): #/gestao (abre Metas ou, para o gestor, Metas da equipe), #/metas, #/metas/<nome na planilha>,
 // #/carteira, #/simulador, #/metas-equipe.
 /* global pdfjsLib */
-import { criarApi } from "./api.js?v=1.15.2";
-import { abasProdutos, icone, menuCotador, produto, rotaProduto, telaProdutoSemCotador } from "./produtos.js?v=1.15.2";
-import { COBERTURAS_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.15.2";
-import { lerEmpresarialPorRegras } from "./leitores/empresarial.js?v=1.15.2";
-import { COBERTURAS_RESIDENCIAL, SERVICOS_RESIDENCIAL } from "./residencial.js?v=1.15.2";
-import { lerResidencialPorRegras } from "./leitores/residencial.js?v=1.15.2";
-import { CONFIG } from "./config.js?v=1.15.2";
-import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, perfilProduto, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.15.2";
-import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.15.2";
-import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.15.2";
-import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.15.2";
-import { lerPorOCR } from "./ocr.js?v=1.15.2";
-import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.15.2";
-import { lerResposta, montarPrompt } from "./prompt.js?v=1.15.2";
-import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.15.2";
-import { validar } from "./validacao.js?v=1.15.2";
+import { criarApi } from "./api.js?v=1.15.3";
+import { abasProdutos, icone, menuCotador, produto, rotaProduto, telaProdutoSemCotador } from "./produtos.js?v=1.15.3";
+import { COBERTURAS_EMPRESARIAL, SERVICOS_EMPRESARIAL } from "./empresarial.js?v=1.15.3";
+import { lerEmpresarialPorRegras } from "./leitores/empresarial.js?v=1.15.3";
+import { COBERTURAS_RESIDENCIAL, SERVICOS_RESIDENCIAL } from "./residencial.js?v=1.15.3";
+import { lerResidencialPorRegras } from "./leitores/residencial.js?v=1.15.3";
+import { CONFIG } from "./config.js?v=1.15.3";
+import { CAMPOS_COMUNS, COBERTURAS, SERVICOS, perfilProduto, avisosComparacao, compararCoberturas, incluidas, incorporar, melhorParcelamento, novaCotacao, opcaoAtual, ordenadas, preco, removerFonte, resumo } from "./consolidar.js?v=1.15.3";
+import { gerarDocumento, nomeArquivo } from "./documento.js?v=1.15.3";
+import { lerPdf, mask, resumoOcultos } from "./leitor.js?v=1.15.3";
+import { LEITORES, lerPorRegras } from "./leitores/index.js?v=1.15.3";
+import { lerPorOCR } from "./ocr.js?v=1.15.3";
+import { rotulo as rotuloCampo } from "./leitores/resgate.js?v=1.15.3";
+import { lerResposta, montarPrompt } from "./prompt.js?v=1.15.3";
+import { $, $$, baixar, repor, blobParaBase64, brl, dataHora, el, fmtDate, fmtTel, hoje, norm, senhaTemporaria, uid } from "./util.js?v=1.15.3";
+import { validar } from "./validacao.js?v=1.15.3";
 
 const api = await criarApi();
 const tela = $("#tela");
@@ -55,9 +55,9 @@ function anteciparMetas() {
   antecipadoPara = eu.id;
   const quem = eu, rodar = () => {
     if (eu !== quem) return;
-    import("./metas/dados.js?v=1.15.2").then((m) => m.antecipar(api, quem)).catch(() => {});
-    import("./metas/painel.js?v=1.15.2").catch(() => {}); import("./metas/carteira.js?v=1.15.2").catch(() => {}); import("./metas/simulador.js?v=1.15.2").catch(() => {});
-    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.15.2").catch(() => {});
+    import("./metas/dados.js?v=1.15.3").then((m) => m.antecipar(api, quem)).catch(() => {});
+    import("./metas/painel.js?v=1.15.3").catch(() => {}); import("./metas/carteira.js?v=1.15.3").catch(() => {}); import("./metas/simulador.js?v=1.15.3").catch(() => {});
+    if (quem.papel === "gestor") import("./metas/equipe.js?v=1.15.3").catch(() => {});
   };
   (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(rodar, { timeout: 2000 });
 }
@@ -85,7 +85,7 @@ async function rotear() {
   if (!sess) {
     // Ao sair, a memória da aba esquece os dados de quem estava logado (importa em computador compartilhado).
     eu = null; consultoresCache = null; driveLigado = null; listaCache = null; antecipadoPara = null; $("#barra").hidden = true;
-    import("./metas/dados.js?v=1.15.2").then((m) => m.limparCacheMetas()).catch(() => {});
+    import("./metas/dados.js?v=1.15.3").then((m) => m.limparCacheMetas()).catch(() => {});
     return telaLogin();
   }
   // Perfil e configurações: lidos juntos uma vez por sessão, não a cada clique. Recarregam ao entrar, ao trocar de
@@ -106,10 +106,10 @@ async function rotear() {
     return arg2 === "nova" ? telaCotacao(null, arg) : telaLista(arg);
   }
   if (rota === "gestao") return ir(eu.papel === "gestor" ? "#/metas-equipe" : "#/metas"); // tela inicial da Gestão de Metas
-  if (rota === "metas") return (await import("./metas/painel.js?v=1.15.2")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
-  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.15.2")).telaCarteira(ctxMetas);
-  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.15.2")).telaSimulador(ctxMetas);
-  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.15.2")).telaEquipeMetas(ctxMetas);
+  if (rota === "metas") return (await import("./metas/painel.js?v=1.15.3")).telaMetas(ctxMetas, arg ? decodeURIComponent(arg) : null);
+  if (rota === "carteira") return (await import("./metas/carteira.js?v=1.15.3")).telaCarteira(ctxMetas);
+  if (rota === "simulador") return (await import("./metas/simulador.js?v=1.15.3")).telaSimulador(ctxMetas);
+  if (rota === "metas-equipe" && eu.papel === "gestor") return (await import("./metas/equipe.js?v=1.15.3")).telaEquipeMetas(ctxMetas);
   if (rota === "perfil") return telaPerfil();
   return telaLista();
 }
@@ -878,17 +878,18 @@ async function telaEquipe() {
     consultoresCache = null; // a equipe pode ter mudado: o filtro da lista recarrega na próxima visita
     const { usuarios } = await api.usuarios("listar").catch((x) => { toast(x.message, true); return { usuarios: [] }; });
     repor(lista, el("div", { class: "tabela-env" }, el("table", { class: "lista" },
-      el("thead", {}, el("tr", {}, el("th", {}, "Pessoa"), el("th", {}, "Papel"), el("th", {}, "Situação"), el("th", {}, "Último acesso"), el("th", {}, ""))),
+      el("thead", {}, el("tr", {}, el("th", {}, "Pessoa"), el("th", {}, "Papel"), el("th", {}, "Situação"), el("th", {}, "Último acesso"))),
       el("tbody", {}, ...usuarios.map((u) => u.id === editando ? linhaEdicao(u) : el("tr", { style: "cursor:default" },
-        el("td", {}, el("div", { class: "cliente" }, u.nome || "—"), el("div", { class: "mut", style: "font-size:13px" }, u.email), u.telefone ? el("div", { class: "mut num", style: "font-size:13px" }, fmtTel(u.telefone)) : null),
+        el("td", {}, el("div", { class: "cliente" }, u.nome || "—"), el("div", { class: "mut", style: "font-size:13px" }, u.email), u.telefone ? el("div", { class: "mut num", style: "font-size:13px" }, fmtTel(u.telefone)) : null,
+          // Junto da pessoa, e não numa última coluna: em telas estreitas ela ficava escondida à direita
+          el("div", { class: "acoes-pessoa" },
+            el("button", { type: "button", "aria-label": `Editar ${u.nome || u.email}`, onclick: () => { editando = u.id; carregar(); } }, "Editar"),
+            el("button", { type: "button", class: "discreto", onclick: () => redefinir(u) }, "Redefinir senha"),
+            u.id !== eu.id ? el("button", { type: "button", class: "discreto" + (u.ativo ? " perigo" : ""), onclick: () => mudar(u, { ativo: !u.ativo }) }, u.ativo ? "Desativar" : "Reativar") : null)),
         el("td", { "data-r": "Papel" }, el("select", { "aria-label": `Papel de ${u.nome}`, disabled: u.id === eu.id, onchange: (e) => mudar(u, { papel: e.target.value }) },
           el("option", { value: "consultor", selected: u.papel === "consultor" }, "Consultor"), el("option", { value: "gestor", selected: u.papel === "gestor" }, "Gestor"))),
         el("td", { "data-r": "Situação" }, u.ativo ? el("span", { class: "chip ok" }, u.trocar_senha ? "Ativo, aguardando 1º acesso" : "Ativo") : el("span", { class: "chip" }, "Desativado")),
-        el("td", { "data-r": "Último acesso", class: "num" }, u.ultimo_acesso ? dataHora(u.ultimo_acesso) : "—"),
-        el("td", {}, el("div", { class: "linha" },
-          el("button", { class: "discreto", onclick: () => { editando = u.id; carregar(); } }, "Editar"),
-          el("button", { class: "discreto", onclick: () => redefinir(u) }, "Redefinir senha"),
-          u.id !== eu.id ? el("button", { class: "discreto" + (u.ativo ? " perigo" : ""), onclick: () => mudar(u, { ativo: !u.ativo }) }, u.ativo ? "Desativar" : "Reativar") : null))))))));
+        el("td", { "data-r": "Último acesso", class: "num" }, u.ultimo_acesso ? dataHora(u.ultimo_acesso) : "—")))))));
     const registros = await api.usoIa(30).catch(() => []);
     const por = new Map();
     for (const r of registros) { const x = por.get(r.usuario_id) || { n: 0, e: 0, s: 0 }; x.n++; x.e += r.tokens_entrada; x.s += r.tokens_saida; por.set(r.usuario_id, x); }
@@ -926,47 +927,61 @@ async function telaEquipe() {
       el("div", { class: "linha" }, el("button", { class: "primario" }, "Salvar"),
         el("button", { type: "button", class: "discreto", onclick: () => { editando = null; carregar(); } }, "Cancelar")));
     setTimeout(() => nome.focus());
-    return el("tr", { style: "cursor:default" }, el("td", { colspan: 5 }, form));
+    return el("tr", { style: "cursor:default" }, el("td", { colspan: 4 }, form));
   };
   const mudar = async (u, campos) => { try { await api.usuarios("atualizar", { id: u.id, ...campos }); toast("Alteração salva"); carregar(); } catch (x) { toast(x.message, true); carregar(); } };
+  // Janela (popup) da Equipe: o formulário de nova pessoa e, depois, a senha temporária
+  const janela = el("dialog", { class: "janela", "aria-labelledby": "janelaTitulo" });
+  let senhaNaTela = false;
+  janela.addEventListener("cancel", (e) => { if (senhaNaTela) e.preventDefault(); }); // Esc não descarta a senha: ela só aparece uma vez
+  const abrirJanela = (...conteudo) => { repor(janela, ...conteudo); if (!janela.open) janela.showModal(); };
   const mostrarSenha = (titulo, email, senha) => {
-    repor(caixaSenha, el("h3", {}, titulo), el("p", { class: "mut" }, `Passe esta senha temporária para ${email}. Ela será trocada no primeiro acesso.`),
+    senhaNaTela = true;
+    abrirJanela(el("h2", { id: "janelaTitulo" }, titulo), el("p", { class: "mut" }, `Passe esta senha temporária para ${email}. Ela será trocada no primeiro acesso e não aparece de novo.`),
       el("div", { class: "senha-gerada" }, senha),
-      el("button", { type: "button", onclick: async (e) => { try { await navigator.clipboard.writeText(senha); e.target.textContent = "Copiada"; } catch { toast("Selecione e copie a senha manualmente."); } } }, "Copiar senha"));
-    caixaSenha.hidden = false;
+      el("div", { class: "janela-botoes" },
+        el("button", { type: "button", onclick: () => janela.close() }, "Concluir"),
+        el("button", { type: "button", class: "primario", onclick: async (e) => { try { await navigator.clipboard.writeText(senha); e.target.textContent = "Copiada"; } catch { e.target.textContent = "Selecione e copie a senha"; } } }, "Copiar senha")));
+  };
+  const abrirNovaPessoa = () => {
+    senhaNaTela = false;
+    const nome = el("input", { id: "n_nome", required: true, autocomplete: "off" }), email = el("input", { id: "n_email", type: "email", required: true, autocomplete: "off" });
+    const tel = el("input", { id: "n_tel", inputmode: "tel", autocomplete: "off", onblur: () => { tel.value = fmtTel(tel.value); } });
+    const papel = el("select", { id: "n_papel" }, el("option", { value: "consultor" }, "Consultor"), el("option", { value: "gestor" }, "Gestor"));
+    const erro = el("p", { role: "alert", style: "color:var(--bad);font-size:14px" }), adicionar = el("button", { class: "primario" }, "Adicionar");
+    abrirJanela(el("form", { onsubmit: async (e) => {
+      e.preventDefault(); erro.textContent = ""; adicionar.disabled = true;
+      const senha = senhaTemporaria(), login = email.value.trim();
+      try {
+        await api.usuarios("criar", { nome: nome.value.trim().toUpperCase(), email: login, telefone: fmtTel(tel.value), papel: papel.value, senha });
+        mostrarSenha("Pessoa adicionada", login, senha); carregar();
+      } catch (x) { erro.textContent = x.message; adicionar.disabled = false; }
+    } },
+      el("h2", { id: "janelaTitulo" }, "Adicionar pessoa"),
+      el("div", { class: "campo" }, el("label", { for: "n_nome" }, "Nome"), nome),
+      el("div", { class: "campo" }, el("label", { for: "n_email" }, "E-mail"), email),
+      el("div", { class: "campo" }, el("label", { for: "n_tel" }, "Telefone"), tel),
+      el("div", { class: "campo" }, el("label", { for: "n_papel" }, "Papel"), papel),
+      el("p", { class: "mut", style: "font-size:13px" }, "O sistema gera uma senha temporária para você repassar. Gestor vê e edita todas as cotações e gerencia a equipe."),
+      erro,
+      el("div", { class: "janela-botoes" }, el("button", { type: "button", onclick: () => janela.close() }, "Cancelar"), adicionar)));
+    nome.focus();
   };
   const redefinir = async (u) => {
     if (!confirm(`Gerar uma nova senha temporária para ${u.nome || u.email}?`)) return;
     const senha = senhaTemporaria();
     try { await api.usuarios("redefinir_senha", { id: u.id, senha }); mostrarSenha("Senha redefinida", u.email, senha); carregar(); } catch (x) { toast(x.message, true); }
   };
-  const caixaSenha = el("div", { class: "painel", hidden: true, style: "display:flex;flex-direction:column;gap:10px" });
-  const f = { nome: el("input", { id: "n_nome", required: true }), email: el("input", { id: "n_email", type: "email", required: true }), tel: el("input", { id: "n_tel", inputmode: "tel" }),
-    papel: el("select", { id: "n_papel" }, el("option", { value: "consultor" }, "Consultor"), el("option", { value: "gestor" }, "Gestor")) };
   const whats = el("input", { id: "whats", value: fmtTel(cfg.whatsapp_supera || ""), inputmode: "tel" });
   trocar(pagina(
-    el("div", { class: "topo" }, el("div", {}, el("h1", {}, "Equipe"), el("p", { class: "sub" }, "Quem acessa o sistema, com que papel, e como está a leitura dos PDFs."))),
+    el("div", { class: "topo" }, el("div", {}, el("h1", {}, "Equipe"), el("p", { class: "sub" }, "Quem acessa o sistema, com que papel, e como está a leitura dos PDFs.")),
+      el("button", { type: "button", class: "primario", id: "novaPessoa", onclick: abrirNovaPessoa }, "Adicionar pessoa")),
+    lista, janela,
     el("div", { class: "dois" },
-      el("div", { style: "display:flex;flex-direction:column;gap:22px;min-width:0" }, lista,
+      el("div", { style: "display:flex;flex-direction:column;gap:22px;min-width:0" },
         el("section", { class: "painel" }, el("h2", {}, "Leitura automática nos últimos 30 dias"), saude),
         CONFIG.LEITURA_RESERVA === "api" ? el("section", { class: "painel" }, el("h2", {}, "Leituras pela API nos últimos 30 dias"), uso) : null),
       el("div", { style: "display:flex;flex-direction:column;gap:22px;min-width:0" },
-        el("form", { class: "painel", style: "display:flex;flex-direction:column;gap:12px", onsubmit: async (e) => {
-          e.preventDefault();
-          const senha = senhaTemporaria();
-          try {
-            await api.usuarios("criar", { nome: f.nome.value.trim().toUpperCase(), email: f.email.value.trim(), telefone: fmtTel(f.tel.value), papel: f.papel.value, senha });
-            mostrarSenha("Pessoa adicionada", f.email.value.trim(), senha); e.target.reset(); carregar();
-          } catch (x) { toast(x.message, true); }
-        } },
-          el("h2", {}, "Adicionar pessoa"),
-          el("div", { class: "campo" }, el("label", { for: "n_nome" }, "Nome"), f.nome),
-          el("div", { class: "campo" }, el("label", { for: "n_email" }, "E-mail"), f.email),
-          el("div", { class: "campo" }, el("label", { for: "n_tel" }, "Telefone"), f.tel),
-          el("div", { class: "campo" }, el("label", { for: "n_papel" }, "Papel"), f.papel),
-          el("p", { class: "mut", style: "font-size:13px" }, "O sistema gera uma senha temporária para você repassar. Gestor vê e edita todas as cotações e gerencia a equipe."),
-          el("div", {}, el("button", { class: "primario" }, "Adicionar"))),
-        caixaSenha,
         el("form", { class: "painel", style: "display:flex;flex-direction:column;gap:12px", onsubmit: async (e) => {
           e.preventDefault();
           try { await api.salvarConfig("whatsapp_supera", whats.value.replace(/\D/g, "")); cfg = await api.config(); whats.value = fmtTel(cfg.whatsapp_supera); toast("WhatsApp salvo"); } catch (x) { toast(x.message, true); }

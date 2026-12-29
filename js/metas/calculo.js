@@ -13,7 +13,7 @@
 //   como renovação prevista, renovada ou pendente; na Carteira aparece uma linha por apólice, com o número de veículos.
 // - Comissão: pelo mês do lançamento, com a regra de repasse do produto; ajustada pela meta do mês.
 // - Renda extra: vendas novas do trimestre por produto (Moto não conta) × meta geral do trimestre.
-import { REGRAS_PADRAO, produtoDoManual, comissaoVenda, ajuste, valorBase } from "./regras.js?v=1.15.2";
+import { REGRAS_PADRAO, produtoDoManual, comissaoVenda, ajuste, valorBase } from "./regras.js?v=1.15.3";
 
 export const NOME_MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const MES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
