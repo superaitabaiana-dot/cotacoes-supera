@@ -317,8 +317,9 @@ table.mesa{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14
 .janela[open],.janela form{display:flex;flex-direction:column;gap:14px}
 .janela-botoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:4px}
 
-/* Equipe: ações junto da pessoa (sempre visíveis) e correção de nome, e-mail e telefone na própria linha */
-.acoes-pessoa{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+/* Equipe: coluna de ações presa à direita (sempre visível) e correção de nome, e-mail e telefone na própria linha */
+.acoes-pessoa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lista .col-acoes{position:sticky;right:0;background:var(--surface)}
 .acoes-pessoa button{font-size:13.5px;padding:6px 12px}
 .acoes-pessoa button.discreto{padding-inline:8px}
 .edicao-pessoa{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:end;padding:4px 0}
